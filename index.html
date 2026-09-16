@@ -31,11 +31,11 @@
   --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 26px rgba(0,0,0,.4);
 }
 *{box-sizing:border-box}
-html,body{margin:0}
+html,body{margin:0; overflow-x:hidden;}
 body{
   background:var(--bg); color:var(--ink);
   font-family:"Inter",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-  font-size:15px; line-height:1.45; -webkit-text-size-adjust:100%;
+  font-size:15px; line-height:1.45; -webkit-text-size-adjust:100%; max-width:100%;
 }
 .wrap{max-width:640px; margin:0 auto; padding:0 16px 96px;}
 h1,h2,h3{font-family:"Barlow Condensed","Inter",sans-serif; margin:0; line-height:1.05; text-wrap:balance;}
@@ -92,18 +92,23 @@ header.top{
 
 /* set fields */
 .sets{border-top:1px solid var(--line); background:var(--surface2); padding:8px; display:flex; flex-direction:column; gap:6px;}
-.colhead2{display:grid; grid-template-columns:40px minmax(0,1fr) minmax(0,1fr); gap:7px; padding:2px 2px 0;}
-.colhead2 span{font-size:9.5px; text-transform:uppercase; letter-spacing:.4px; color:var(--faint); text-align:center;}
+.colhead2{display:grid; grid-template-columns:26px minmax(0,1fr) minmax(0,1fr); gap:6px; padding:2px 2px 0;}
+.colhead2 span{font-size:9.5px; text-transform:uppercase; letter-spacing:.3px; color:var(--faint); text-align:center;}
 .colhead2 span:first-child{text-align:left}
-.setrow{display:grid; grid-template-columns:40px minmax(0,1fr) minmax(0,1fr); gap:7px; align-items:center;}
-.setrow .sn{font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.3px; color:var(--muted);}
-.fld{display:flex; gap:5px; align-items:stretch;}
-.fld input{flex:1; min-width:0; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:10px; padding:11px 8px; font-size:17px; font-weight:700; font-variant-numeric:tabular-nums; text-align:center; font-family:"Barlow Condensed","Inter",sans-serif;}
-.fld input:focus{outline:2px solid var(--accent); outline-offset:0; border-color:var(--accent);}
-.fld input::placeholder{color:var(--faint); font-weight:500; font-family:"Inter"; font-size:14px; opacity:.7;}
-.fld.filled input{border-color:color-mix(in srgb,var(--good) 50%,var(--line));}
-.wmini{flex:0 0 auto; width:34px; border:1px solid var(--line); background:var(--surface2); border-radius:9px; display:grid; place-items:center; cursor:pointer; color:var(--sel); font-size:14px; font-weight:700; font-family:inherit;}
-.wmini:active{transform:scale(.92)}
+.setrow{display:grid; grid-template-columns:26px minmax(0,1fr) minmax(0,1fr); gap:6px; align-items:stretch;}
+.setrow .sn{font-size:12px; font-weight:700; color:var(--muted); display:flex; align-items:center; font-variant-numeric:tabular-nums;}
+/* stepper control: arrows | value | wheel */
+.stepper{display:flex; align-items:stretch; border:1px solid var(--line); border-radius:11px; overflow:hidden; background:var(--surface); height:48px;}
+.stepper.filled{border-color:color-mix(in srgb,var(--good) 50%,var(--line));}
+.arrows{display:flex; flex-direction:column; width:26px; flex:0 0 auto; border-right:1px solid var(--line);}
+.arrows button{flex:1; border:none; background:var(--surface2); color:var(--muted); font-size:10px; line-height:1; cursor:pointer; padding:0; display:grid; place-items:center; -webkit-tap-highlight-color:transparent;}
+.arrows button:first-child{border-bottom:1px solid var(--line);}
+.arrows button:active{background:var(--sel-soft); color:var(--sel);}
+.val{flex:1; min-width:0; width:100%; border:none; background:transparent; text-align:center; font-family:"Barlow Condensed","Inter",sans-serif; font-weight:700; font-size:20px; color:var(--ink); font-variant-numeric:tabular-nums; padding:0 2px;}
+.val:focus{outline:none; background:var(--sel-soft);}
+.val::placeholder{color:var(--faint); font-weight:500; font-family:"Inter",sans-serif; font-size:14px; opacity:.75;}
+.wheel-btn{width:38px; flex:0 0 auto; border:none; border-left:1px solid var(--line); background:var(--surface2); color:var(--sel); font-size:17px; font-weight:700; cursor:pointer; display:grid; place-items:center; -webkit-tap-highlight-color:transparent;}
+.wheel-btn:active{background:var(--sel-soft); transform:scale(.96);}
 
 .exfoot{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 14px 12px; flex-wrap:wrap;}
 .lastwk{font-size:11.5px; color:var(--faint);}
@@ -922,7 +927,7 @@ function renderSession(){
     const isDur=/sec|min/i.test(e.reps);
     const card=document.createElement("div");
     card.className="card"+(isDone?" done":"");
-    let setsHtml=`<div class="colhead2"><span>Set</span><span>Greutate (kg)</span><span>${isDur?'Timp (sec)':'Repetări'}</span></div>`;
+    let setsHtml=`<div class="colhead2"><span></span><span>Greutate (kg)</span><span>${isDur?'Timp (sec)':'Repetări'}</span></div>`;
     for(let s=1;s<=e.sets;s++){
       const key=`${week}_${dayIdx}_${ei}_${s}`;
       const rec=state.log[key]||{};
@@ -932,14 +937,16 @@ function renderSession(){
       const kgv=rec.kg!=null?rec.kg:'';
       const rpv=rec.reps!=null?rec.reps:'';
       setsHtml+=`<div class="setrow">
-        <span class="sn">Set ${s}</span>
-        <div class="fld ${kgv!==''?'filled':''}">
-          <input inputmode="decimal" data-k="${key}" data-f="kg" value="${kgv}" placeholder="${kgPH}" aria-label="kg set ${s}">
-          <button class="wmini" data-pick="${key}" data-f="kg" data-dur="0" data-target="${e.reps}" aria-label="Roată greutate" title="Roată greutate">⇅</button>
+        <span class="sn">${s}</span>
+        <div class="stepper ${kgv!==''?'filled':''}">
+          <div class="arrows"><button data-adj="${key}" data-f="kg" data-d="1" aria-label="+1 kg">▲</button><button data-adj="${key}" data-f="kg" data-d="-1" aria-label="-1 kg">▼</button></div>
+          <input class="val" inputmode="decimal" data-k="${key}" data-f="kg" value="${kgv}" placeholder="${kgPH}" aria-label="kg set ${s}">
+          <button class="wheel-btn" data-pick="${key}" data-f="kg" data-dur="0" data-target="${e.reps}" aria-label="Roată greutate" title="Roată">⇅</button>
         </div>
-        <div class="fld ${rpv!==''?'filled':''}">
-          <input inputmode="numeric" data-k="${key}" data-f="reps" value="${rpv}" placeholder="${rpPH}" aria-label="${isDur?'timp':'repetări'} set ${s}">
-          <button class="wmini" data-pick="${key}" data-f="reps" data-dur="${isDur?1:0}" data-target="${e.reps}" aria-label="Roată repetări" title="Roată repetări">⇅</button>
+        <div class="stepper ${rpv!==''?'filled':''}">
+          <div class="arrows"><button data-adj="${key}" data-f="reps" data-d="1" aria-label="+1">▲</button><button data-adj="${key}" data-f="reps" data-d="-1" aria-label="-1">▼</button></div>
+          <input class="val" inputmode="numeric" data-k="${key}" data-f="reps" value="${rpv}" placeholder="${rpPH}" aria-label="${isDur?'timp':'repetări'} set ${s}">
+          <button class="wheel-btn" data-pick="${key}" data-f="reps" data-dur="${isDur?1:0}" data-target="${e.reps}" aria-label="Roată repetări" title="Roată">⇅</button>
         </div>
       </div>`;
     }
@@ -994,6 +1001,24 @@ function propagateRef(inp){
     if(+o.dataset.k.split("_")[3] > s && o.value.trim()==="") o.placeholder=val;
   });
 }
+function adjust(btn){
+  const key=btn.dataset.adj, f=btn.dataset.f, d=+btn.dataset.d;
+  const stepper=btn.closest(".stepper");
+  const inp=stepper.querySelector("input.val");
+  const g=x=> f==="kg"?parseFloat(String(x).replace(",",".")):parseInt(String(x).replace(/[^0-9]/g,""));
+  const rec=state.log[key]||{};
+  let base;
+  if(rec[f]!=null && rec[f]!=="") base=g(rec[f]);
+  else { base=g(inp.placeholder); }        // start from the reference shown
+  if(isNaN(base)) base=0;
+  let nv=base + d*(f==="kg"?1:1);           // kg step 1, reps step 1
+  if(nv<0) nv=0;
+  if(f==="kg") nv=Math.round(nv*2)/2;       // keep 0.5 precision
+  state.log[key]=state.log[key]||{};
+  state.log[key][f]= f==="kg"? nv : String(nv);
+  inp.value=nv; stepper.classList.add("filled");
+  save(); propagateRef(inp);
+}
 function bindSession(){
   $$("#list input[data-k]").forEach(inp=>{
     inp.oninput=()=>{
@@ -1004,7 +1029,8 @@ function bindSession(){
       save(); propagateRef(inp);
     };
   });
-  $$("#list .wmini").forEach(b=>b.onclick=()=>openPicker(b.dataset.pick,b.dataset.f,+b.dataset.dur,b.dataset.target));
+  $$("#list .wheel-btn").forEach(b=>b.onclick=()=>openPicker(b.dataset.pick,b.dataset.f,+b.dataset.dur,b.dataset.target));
+  $$("#list .arrows button").forEach(b=>b.onclick=()=>adjust(b));
   $$("#list [data-done]").forEach(b=>b.onclick=()=>{const k=b.dataset.done;state.done[k]=!state.done[k];save();renderSession();renderDays();if(state.done[k])toast("Exercițiu terminat ✓");});
   $$("#list input[data-note]").forEach(inp=>inp.oninput=()=>{state.notes[inp.dataset.note]=inp.value;save();});
   $$("#list .resttrig").forEach(t=>t.onclick=()=>startRest(t.dataset.rest));
@@ -1012,7 +1038,7 @@ function bindSession(){
 }
 
 /* ---------- WHEEL PICKER ---------- */
-const KG_STEP=2.5, KG_MAX=300;      // matches 2.5kg gym increments
+const KG_STEP=1, KG_MAX=300;        // 1 kg increments on the wheel
 const kgVals=[]; for(let v=0;v<=KG_MAX;v+=KG_STEP)kgVals.push(v);
 const repVals=[]; for(let v=0;v<=40;v++)repVals.push(v);
 const durVals=[]; for(let v=0;v<=180;v+=5)durVals.push(v);
