@@ -1,0 +1,1146 @@
+<title>Fundamentals Upper/Lower</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#eef1f6; --surface:#ffffff; --surface2:#f6f8fb; --line:#dfe4ec;
+  --ink:#121822; --muted:#5c6675; --faint:#8a94a3;
+  --accent:#1b4fd6; --accent-ink:#ffffff; --accent-soft:#e6edfd;
+  --good:#12855a; --good-soft:#e2f4ec; --warn:#b4530d;
+  --lower:#1b4fd6; --upper:#0d7a86;
+  --shadow:0 1px 2px rgba(18,24,34,.06),0 6px 20px rgba(18,24,34,.06);
+  --radius:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d121c; --surface:#151d2b; --surface2:#1b2534; --line:#28344a;
+    --ink:#e9eef6; --muted:#9aa7ba; --faint:#6c7a90;
+    --accent:#4d86ff; --accent-ink:#08101f; --accent-soft:#17263f;
+    --good:#37c98b; --good-soft:#122a20; --warn:#f0985a;
+    --lower:#4d86ff; --upper:#39c2cf;
+    --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 26px rgba(0,0,0,.4);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d121c; --surface:#151d2b; --surface2:#1b2534; --line:#28344a;
+  --ink:#e9eef6; --muted:#9aa7ba; --faint:#6c7a90;
+  --accent:#4d86ff; --accent-ink:#08101f; --accent-soft:#17263f;
+  --good:#37c98b; --good-soft:#122a20; --warn:#f0985a;
+  --lower:#4d86ff; --upper:#39c2cf;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 26px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Inter",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  font-size:15px; line-height:1.45; -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:640px; margin:0 auto; padding:0 16px 96px;}
+h1,h2,h3{font-family:"Barlow Condensed","Inter",sans-serif; margin:0; line-height:1.05; text-wrap:balance;}
+.num{font-variant-numeric:tabular-nums;}
+
+header.top{
+  position:sticky; top:env(safe-area-inset-top,0px); z-index:20;
+  background:color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter:saturate(1.4) blur(10px);
+  margin:0 -16px; padding:10px 16px 8px; border-bottom:1px solid var(--line);
+}
+.brandrow{display:flex; align-items:baseline; justify-content:space-between; gap:10px;}
+.brand{font-family:"Barlow Condensed",sans-serif; font-weight:700; font-size:20px; letter-spacing:.3px; text-transform:uppercase;}
+.brand small{display:block; font-family:"Inter"; font-weight:500; font-size:11px; letter-spacing:.5px; color:var(--muted); text-transform:none; margin-top:1px;}
+.iconbtn{border:1px solid var(--line); background:var(--surface); color:var(--muted); width:34px; height:34px; border-radius:9px; font-size:15px; cursor:pointer; display:grid; place-items:center;}
+.iconbtn:active{transform:scale(.95)}
+
+.scroller{display:flex; gap:6px; overflow-x:auto; margin:10px -16px 0; padding:2px 16px 4px; scrollbar-width:none;}
+.scroller::-webkit-scrollbar{display:none}
+.wk{flex:0 0 auto; min-width:38px; padding:7px 0; text-align:center; border:1px solid var(--line); background:var(--surface); color:var(--muted); border-radius:10px; font-weight:600; font-size:14px; cursor:pointer;}
+.wk .n{font-family:"Barlow Condensed"; font-size:18px; font-weight:700; display:block; line-height:1; color:var(--ink);}
+.wk small{font-size:9px; letter-spacing:.3px; text-transform:uppercase;}
+.wk.active{background:var(--accent); border-color:var(--accent); color:var(--accent-ink);}
+.wk.active .n{color:var(--accent-ink);}
+.phase{font-size:11.5px; color:var(--muted); margin-top:6px; letter-spacing:.2px;}
+
+.days{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:12px;}
+.day{border:1px solid var(--line); background:var(--surface); border-radius:11px; padding:8px 4px; text-align:center; cursor:pointer;}
+.day .d{font-family:"Barlow Condensed"; font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted);}
+.day .t{font-size:10.5px; color:var(--faint); margin-top:2px; line-height:1.1;}
+.day.active{border-color:var(--sel); background:var(--sel-soft);}
+.day.active .d{color:var(--sel);}
+.day .dot{display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--good); margin-left:4px; vertical-align:middle;}
+
+.sesshead{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:16px 0 4px;}
+.sesshead h2{font-size:24px; font-weight:700; text-transform:uppercase; letter-spacing:.3px;}
+.sesshead h2 .kind{color:var(--sel);}
+.progress{font-size:12px; color:var(--muted); white-space:nowrap;}
+
+.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); margin-top:12px; overflow:hidden;}
+.card.done{border-color:color-mix(in srgb,var(--good) 45%,var(--line));}
+.exhead{display:flex; align-items:flex-start; gap:10px; padding:13px 14px 10px;}
+.exidx{font-family:"Barlow Condensed"; font-weight:700; font-size:15px; color:var(--sel); background:var(--sel-soft); border-radius:8px; min-width:26px; height:26px; display:grid; place-items:center; margin-top:2px;}
+.exname{flex:1; min-width:0;}
+.exname .nm{font-family:"Barlow Condensed"; font-weight:700; font-size:19px; letter-spacing:.2px; line-height:1.05;}
+.exname .meta{display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;}
+.tag{font-size:11px; font-weight:600; padding:2px 7px; border-radius:6px; background:var(--surface2); color:var(--muted); border:1px solid var(--line);}
+.tag.prime{background:var(--sel-soft); color:var(--sel); border-color:transparent;}
+.tag b{font-weight:700}
+.video{flex:0 0 auto; text-decoration:none; display:inline-flex; align-items:center; gap:5px; background:#ff0000; color:#fff; font-weight:600; font-size:12px; padding:7px 9px; border-radius:9px; margin-top:1px;}
+.video svg{width:14px; height:14px; display:block}
+.video:active{opacity:.85}
+.cue{padding:0 14px 12px; color:var(--muted); font-size:12.5px; line-height:1.4;}
+
+/* set fields */
+.sets{border-top:1px solid var(--line); background:var(--surface2); padding:8px; display:flex; flex-direction:column; gap:6px;}
+.colhead2{display:grid; grid-template-columns:40px minmax(0,1fr) minmax(0,1fr); gap:7px; padding:2px 2px 0;}
+.colhead2 span{font-size:9.5px; text-transform:uppercase; letter-spacing:.4px; color:var(--faint); text-align:center;}
+.colhead2 span:first-child{text-align:left}
+.setrow{display:grid; grid-template-columns:40px minmax(0,1fr) minmax(0,1fr); gap:7px; align-items:center;}
+.setrow .sn{font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.3px; color:var(--muted);}
+.fld{display:flex; gap:5px; align-items:stretch;}
+.fld input{flex:1; min-width:0; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:10px; padding:11px 8px; font-size:17px; font-weight:700; font-variant-numeric:tabular-nums; text-align:center; font-family:"Barlow Condensed","Inter",sans-serif;}
+.fld input:focus{outline:2px solid var(--accent); outline-offset:0; border-color:var(--accent);}
+.fld input::placeholder{color:var(--faint); font-weight:500; font-family:"Inter"; font-size:14px; opacity:.7;}
+.fld.filled input{border-color:color-mix(in srgb,var(--good) 50%,var(--line));}
+.wmini{flex:0 0 auto; width:34px; border:1px solid var(--line); background:var(--surface2); border-radius:9px; display:grid; place-items:center; cursor:pointer; color:var(--sel); font-size:14px; font-weight:700; font-family:inherit;}
+.wmini:active{transform:scale(.92)}
+
+.exfoot{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 14px 12px; flex-wrap:wrap;}
+.lastwk{font-size:11.5px; color:var(--faint);}
+.lastwk b{color:var(--muted); font-weight:600}
+.footbtns{display:flex; gap:8px;}
+.donebtn,.histbtn{border:1px solid var(--line); background:var(--surface); color:var(--muted); border-radius:9px; padding:7px 12px; font-weight:600; font-size:12px; cursor:pointer; display:inline-flex; gap:6px; align-items:center; font-family:inherit;}
+.donebtn.on{background:var(--good); border-color:var(--good); color:#fff;}
+.histbtn{color:var(--sel);}
+
+/* history sheet */
+#hist .panel{max-height:82vh; overflow-y:auto;}
+.hx{display:flex; flex-direction:column; gap:2px; margin-top:2px;}
+.hgrp{margin-top:12px;}
+.hgrp h4{font-family:"Barlow Condensed"; font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); margin:0 0 5px;}
+.hrow{display:grid; grid-template-columns:66px 1fr auto; align-items:center; gap:10px; padding:7px 0; border-top:1px solid var(--line);}
+.hrow .hwk{font-size:11px; font-weight:700; color:var(--ink);}
+.hrow .hwk small{display:block; font-weight:500; color:var(--faint); font-size:10px;}
+.hbar{height:8px; border-radius:5px; background:var(--sel); min-width:4px;}
+.hbarwrap{background:var(--surface2); border-radius:5px; overflow:hidden;}
+.hrow .hval{font-family:"Barlow Condensed"; font-weight:700; font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap; text-align:right;}
+.hrow .hval small{color:var(--faint); font-weight:500; font-size:11px;}
+.hempty{color:var(--faint); font-size:13px; text-align:center; padding:20px 0;}
+.hbest{font-size:11px; color:var(--good); font-weight:700; margin-left:6px;}
+.exnote{padding:0 14px 12px;}
+.exnote input{width:100%; border:1px dashed var(--line); background:transparent; color:var(--ink); border-radius:8px; padding:7px 10px; font-size:12.5px;}
+.exnote input:focus{outline:none; border-color:var(--accent); border-style:solid;}
+
+.foot{margin-top:22px; color:var(--faint); font-size:11px; text-align:center; line-height:1.5;}
+details.legend{margin-top:14px; background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:hidden;}
+details.legend summary{padding:11px 14px; font-weight:600; font-size:13px; cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center;}
+details.legend summary::-webkit-details-marker{display:none}
+details.legend summary::after{content:"+"; color:var(--muted); font-size:18px;}
+details.legend[open] summary::after{content:"–"}
+.legend .body{padding:0 14px 14px; font-size:12.5px; color:var(--muted); line-height:1.5;}
+.legend table{width:100%; border-collapse:collapse; margin-top:6px;}
+.legend td{padding:4px 6px; border-top:1px solid var(--line); vertical-align:top;}
+.legend td:first-child{font-weight:700; color:var(--ink); white-space:nowrap; width:64px; font-variant-numeric:tabular-nums;}
+
+.toast{position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%) translateY(20px); background:var(--ink); color:var(--bg); padding:10px 16px; border-radius:10px; font-size:13px; font-weight:600; opacity:0; transition:.25s; z-index:80; pointer-events:none; max-width:90%;}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+/* generic bottom sheet */
+.sheet{position:fixed; inset:0; background:rgba(8,12,20,.5); display:none; z-index:70; align-items:flex-end; justify-content:center;}
+.sheet.open{display:flex}
+.sheet .panel{background:var(--surface); width:100%; max-width:640px; border-radius:18px 18px 0 0; padding:18px 18px calc(20px + env(safe-area-inset-bottom,0px)); box-shadow:var(--shadow);}
+.sheet h3{font-size:20px; font-weight:700; text-transform:uppercase; margin-bottom:4px;}
+.sheet p{color:var(--muted); font-size:13px; margin:0 0 14px;}
+.btn{display:block; width:100%; text-align:center; border:none; border-radius:11px; padding:13px; font-size:14px; font-weight:600; cursor:pointer; margin-top:8px; font-family:inherit;}
+.btn.primary{background:var(--accent); color:var(--accent-ink);}
+.btn.ghost{background:var(--surface2); color:var(--ink); border:1px solid var(--line);}
+.btn.danger{background:transparent; color:var(--warn); border:1px solid color-mix(in srgb,var(--warn) 40%,var(--line));}
+textarea.dump{width:100%; height:120px; border:1px solid var(--line); border-radius:10px; background:var(--surface2); color:var(--ink); font-size:11px; font-family:ui-monospace,monospace; padding:10px; margin-top:6px;}
+
+/* picker with wheels */
+#picker .panel{padding-top:14px;}
+.pkhead{display:flex; align-items:center; justify-content:space-between; margin-bottom:2px;}
+.pkhead .ttl{font-family:"Barlow Condensed"; font-weight:700; font-size:22px; text-transform:uppercase;}
+.pkhead .ex{font-size:12px; color:var(--muted);}
+.wheels{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:10px 0 4px; position:relative;}
+.wheels.one{grid-template-columns:1fr; max-width:240px; margin-left:auto; margin-right:auto;}
+.wcol{position:relative; text-align:center;}
+.wcol .wlbl{font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--faint); font-weight:600; margin-bottom:4px;}
+.wheel{position:relative; height:200px; overflow-y:scroll; scroll-snap-type:y mandatory; -webkit-overflow-scrolling:touch; scrollbar-width:none; border-radius:14px; background:var(--surface2); border:1px solid var(--line);}
+.wheel::-webkit-scrollbar{display:none}
+.wheel .item{height:44px; scroll-snap-align:center; display:grid; place-items:center; font-family:"Barlow Condensed"; font-weight:700; font-size:26px; font-variant-numeric:tabular-nums; color:var(--faint); transition:color .12s,transform .12s;}
+.wheel .item.sel{color:var(--ink); transform:scale(1.06);}
+.wheel .spacer{height:78px}
+.wband{position:absolute; left:0; right:0; top:50%; height:44px; transform:translateY(-50%); border-top:1.5px solid var(--accent); border-bottom:1.5px solid var(--accent); pointer-events:none; border-radius:8px; background:color-mix(in srgb,var(--accent) 7%,transparent);}
+.wcol .unit{font-size:11px; color:var(--faint); margin-top:4px;}
+.pkrow{display:flex; gap:8px; margin-top:8px;}
+.pkrow .btn{margin-top:0; flex:1;}
+.copyprev{background:transparent;border:1px dashed var(--line);color:var(--muted);border-radius:10px;padding:9px;font-size:12px;font-weight:600;cursor:pointer;width:100%;margin-top:8px;font-family:inherit;}
+
+.restbar{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(16px + env(safe-area-inset-bottom,0px)); z-index:65; background:var(--ink); color:var(--bg); border-radius:14px; box-shadow:var(--shadow); display:none; align-items:center; gap:12px; padding:10px 14px;}
+.restbar.show{display:flex}
+.restbar .t{font-family:"Barlow Condensed"; font-weight:700; font-size:26px; font-variant-numeric:tabular-nums; min-width:62px; text-align:center;}
+.restbar button{background:transparent; border:1px solid color-mix(in srgb,var(--bg) 40%,transparent); color:var(--bg); border-radius:8px; padding:6px 10px; font-weight:600; font-size:12px; cursor:pointer;}
+.resttrig{cursor:pointer; user-select:none;}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<script>
+(function(){
+  try{
+    function add(tag,attrs){var el=document.createElement(tag);for(var k in attrs)el.setAttribute(k,attrs[k]);document.head.appendChild(el);}
+    add("link",{rel:"manifest",href:"manifest.json"});
+    add("link",{rel:"apple-touch-icon",href:"apple-touch-icon.png"});
+    add("link",{rel:"icon",type:"image/png",href:"icon-192.png"});
+    add("meta",{name:"apple-mobile-web-app-capable",content:"yes"});
+    add("meta",{name:"mobile-web-app-capable",content:"yes"});
+    add("meta",{name:"apple-mobile-web-app-status-bar-style",content:"black-translucent"});
+    add("meta",{name:"apple-mobile-web-app-title",content:"Fundamentals"});
+    add("meta",{name:"application-name",content:"Fundamentals"});
+    add("meta",{name:"theme-color",content:"#1b3a6b"});
+  }catch(e){}
+  if("serviceWorker" in navigator){
+    window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+  }
+})();
+</script>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brandrow">
+      <div class="brand">Fundamentals U/L<small>Jeff Nippard · 4 zile/săptămână</small></div>
+      <button class="iconbtn" id="menuBtn" aria-label="Meniu">⋯</button>
+    </div>
+    <div class="scroller" id="weeks" role="tablist" aria-label="Săptămână"></div>
+    <div class="phase" id="phaseLbl"></div>
+    <div class="days" id="days"></div>
+  </header>
+
+  <div class="sesshead">
+    <h2 id="sessTitle"></h2>
+    <div class="progress" id="prog"></div>
+  </div>
+
+  <div id="list"></div>
+
+  <details class="legend">
+    <summary>Ce înseamnă RPE și cum progresezi</summary>
+    <div class="body">
+      <b>RPE</b> = cât de greu a fost setul (efort perceput). Lasă câteva repetări „în rezervă” (RIR):
+      <table>
+        <tr><td>RPE 7</td><td>Ai mai fi putut face ~3 repetări (3 RIR)</td></tr>
+        <tr><td>RPE 8</td><td>Ai mai fi putut face ~2 repetări (2 RIR)</td></tr>
+        <tr><td>RPE 9</td><td>Ai mai fi putut face ~1 repetare (1 RIR)</td></tr>
+      </table>
+      <p style="margin:10px 0 0">Progresie: încearcă să adaugi puțină greutate sau 1 repetare față de săptămâna trecută, păstrând tehnica și RPE-ul țintă. Numărul de sub fiecare exercițiu îți arată ce ai ridicat data trecută.</p>
+    </div>
+  </details>
+
+  <div class="foot">
+    Datele se salvează automat pe acest telefon/browser. Adaugă pagina la ecranul principal pentru acces rapid la sală.<br>
+    Structură din programul original © Jeff Nippard — Fundamentals Hypertrophy Program.
+  </div>
+</div>
+
+<div class="restbar" id="restBar">
+  <span class="t" id="restT">1:30</span>
+  <button id="restAdd">+30s</button>
+  <button id="restStop">Stop</button>
+</div>
+
+<!-- PICKER -->
+<div class="sheet" id="picker">
+  <div class="panel">
+    <div class="pkhead"><span class="ttl" id="pkTtl">Set</span><span class="ex" id="pkEx"></span></div>
+    <button class="copyprev" id="pkCopy" hidden></button>
+    <div class="wheels one">
+      <div class="wcol">
+        <div class="wlbl" id="wLbl">Greutate</div>
+        <div class="wheel" id="wOne"></div>
+        <div class="unit" id="wUnit">kg</div>
+      </div>
+      <div class="wband"></div>
+    </div>
+    <div class="pkrow">
+      <button class="btn ghost" id="pkCancel">Renunță</button>
+      <button class="btn primary" id="pkOk">Salvează</button>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div class="sheet" id="hist">
+  <div class="panel">
+    <div class="pkhead"><span class="ttl" id="hxTtl">Istoric</span><button class="iconbtn" id="hxClose" aria-label="Închide">✕</button></div>
+    <p style="margin-top:6px">Evoluția pe cele 8 săptămâni. Bara arată greutatea celui mai greu set din ziua respectivă.</p>
+    <div id="hxBody"></div>
+  </div>
+</div>
+
+<!-- MENU -->
+<div class="sheet" id="sheet">
+  <div class="panel">
+    <h3>Meniu</h3>
+    <p>Tema, backup și resetare date.</p>
+    <button class="btn ghost" id="themeBtn">Comută tema (auto / luminos / întunecat)</button>
+    <button class="btn ghost" id="copyBtn">Copiază backup (toate datele)</button>
+    <textarea class="dump" id="dump" readonly hidden></textarea>
+    <button class="btn ghost" id="importBtn">Lipește backup și restaurează</button>
+    <button class="btn danger" id="resetBtn">Șterge datele săptămânii curente</button>
+    <button class="btn primary" id="closeBtn" style="margin-top:14px">Închide</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>const DATA={
+ "title": "Fundamentals Hypertrophy — Upper/Lower (4 zile/săpt.)",
+ "author": "Jeff Nippard",
+ "phases": [
+  {
+   "weeks": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "label": "Bază de forță (săpt. 1-4)",
+   "workouts": {
+    "Lower Body #1": [
+     {
+      "name": "BACK SQUAT",
+      "sets": 3,
+      "reps": "6",
+      "rpe": 7,
+      "rest": "3-4min",
+      "cue": "Sit back and down, 15° toe flare, drive your knees out laterally",
+      "video": "https://youtu.be/bEv6CCg2BC8?t=147"
+     },
+     {
+      "name": "ROMANIAN DEADLIFT",
+      "sets": 3,
+      "reps": "10",
+      "rpe": 7,
+      "rest": "2-3min",
+      "cue": "Maintain a neutral lower back, set your hips back, don't allow your spine to round",
+      "video": "https://youtu.be/_oyxCn2iSjU?t=95"
+     },
+     {
+      "name": "BARBELL HIP THRUST",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 8,
+      "rest": "2-3min",
+      "cue": "Tuck your chin and rib cage down, only move your hips. Use a pad",
+      "video": "https://youtu.be/xDmFkJxPzeM?t=97"
+     },
+     {
+      "name": "LEG EXTENSION",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 9,
+      "rest": "1-2min",
+      "cue": "Focus on squeezing your quads to make the weight move",
+      "video": "https://youtu.be/ljO4jkwv8wQ?t=202"
+     },
+     {
+      "name": "LYING LEG CURL",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 9,
+      "rest": "1-2min",
+      "cue": "Focus on squeezing your hamstrings to make the weight move",
+      "video": "https://www.youtube.com/watch?v=e_48W0vlU58"
+     },
+     {
+      "name": "MACHINE SEATED HIP ABDUCTION",
+      "sets": 3,
+      "reps": "6",
+      "rpe": 7,
+      "rest": "1-2min",
+      "cue": "Keep your butt in the seat, focus on squeezing your glutes to make the weight move",
+      "video": "https://youtu.be/zfUWbpdjczg"
+     },
+     {
+      "name": "CRUNCH",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 7,
+      "rest": "1-2min",
+      "cue": "Focus on flexing your spine (rounding your back), don't yank your head with your arms",
+      "video": "https://youtu.be/2RrGnjxSsiA?t=70"
+     }
+    ],
+    "Upper Body #1": [
+     {
+      "name": "BARBELL BENCH PRESS",
+      "sets": 3,
+      "reps": "5",
+      "rpe": 7,
+      "rest": "3-4min",
+      "cue": "Tuck elbows at a 45° angle, squeeze your shoulder blades and stay firm on the bench",
+      "video": "https://youtu.be/vcBig73ojpE?t=134"
+     },
+     {
+      "name": "LAT PULLDOWN",
+      "sets": 3,
+      "reps": "10",
+      "rpe": 8,
+      "rest": "2-3min",
+      "cue": "Pull your elbows down and in, use a 1.5x shoulder width grip",
+      "video": "https://youtu.be/O94yEoGXtBY?t=150"
+     },
+     {
+      "name": "OVERHEAD PRESS",
+      "sets": 3,
+      "reps": "10",
+      "rpe": 7,
+      "rest": "3-4min",
+      "cue": "Squeeze your glutes to keep your torso upright, clear your head out of the way, press up and slightly back",
+      "video": "https://youtu.be/_RlRDWO2jfg?t=121"
+     },
+     {
+      "name": "CHEST-SUPPORTED T-BAR ROW",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 8,
+      "rest": "2-3min",
+      "cue": "Focus on squeezing your shoulder blades together as you pull the weight towards you. Keep your shoulders down (avoid shrugging).",
+      "video": "https://www.youtube.com/watch?v=160n9FBX84s"
+     },
+     {
+      "name": "CABLE FLYE",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 8,
+      "rest": "1-2min",
+      "cue": "Keep your elbows slightly bent at a constant angle while squeezing your pecs to move the weight",
+      "video": "https://youtu.be/-EIhKMDSjBY?t=169"
+     },
+     {
+      "name": "DUMBBELL SUPINATED CURL",
+      "sets": 3,
+      "reps": "10",
+      "rpe": 8,
+      "rest": "1-2min",
+      "cue": "Drive your pinky into the handle harder than your pointer finger",
+      "video": "https://youtu.be/i1YgFZB6alI?t=485"
+     },
+     {
+      "name": "SINGLE-ARM ROPE TRICEP EXTENSION",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 8,
+      "rest": "1-2min",
+      "cue": "Pull your arm behind your torso, don't move your upper arm",
+      "video": "https://youtu.be/popGXI-qs98?t=367"
+     }
+    ],
+    "Lower Body #2": [
+     {
+      "name": "DEADLIFT",
+      "sets": 3,
+      "reps": "8",
+      "rpe": 7,
+      "rest": "3-4min",
+      "cue": "Brace your lats, chest tall, hips high, pull the slack out of the bar prior to moving it off the ground",
+      "video": "https://youtu.be/VL5Ab0T07e4?t=175"
+     },
+     {
+      "name": "DUMBBELL WALKING LUNGE",
+      "sets": 3,
+      "reps": "10",
+      "rpe": 8,
+      "rest": "2-3min",
+      "cue": "10 steps each leg. Take medium strides, let your torso lean forward",
+      "video": "https://youtu.be/Y4Vv2ASsyhs?t=536"
+     },
+     {
+      "name": "SINGLE-LEG LEG EXTENSION",
+      "sets": 3,
+      "reps": "15",
+      "rpe": 8,
+      "rest": "1-2min",
+      "cue": "Focus on squeezing your quads to make the weight move",
+      "video": "https://youtu.be/Y4Vv2ASsyhs?t=573"
+     },
+     {
+      "name": "SINGLE-LEG LYING LEG CURL",
+      "sets": 3,
+      "reps": "15",
+      "rpe": 8,
+      "rest": "1-2min",
+      "cue": "Focus on squeezing your hamstrings to make the weight move",
+      "video": "https://youtu.be/Y4Vv2ASsyhs?t=615"
+     },
+     {
+      "name": "MACHINE SEATED HIP ABDUCTION",
+      "sets": 3,
+      "reps": "15",
+      "rpe": 9,
+      "rest": "1-2min",
+      "cue": "Keep your butt in the seat, focus on squeezing your glutes to make the weight move",
+      "video": "https://youtu.be/zfUWbpdjczg"
+     },
+     {
+      "name": "STANDING CALF RAISE",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 8,
+      "rest": "1-2min",
+      "cue": "Press all the way up to your toes, stretch your calves at the bottom, don't bounce",
+      "video": "https://youtu.be/-qsRtp_PbVM?t=162"
+     },
+     {
+      "name": "PLANK",
+      "sets": 3,
+      "reps": "20sec",
+      "rpe": 8,
+      "rest": "1-2min",
+      "cue": "Squeeze your glutes, keep your hips low",
+      "video": "https://youtu.be/1G0y8D5rFDc?t=111"
+     }
+    ],
+    "Upper Body #2": [
+     {
+      "name": "DUMBBELL INCLINE PRESS",
+      "sets": 3,
+      "reps": "8",
+      "rpe": 8,
+      "rest": "2-3min",
+      "cue": "Use ~45 degree incline. Mind muscle connection with upper pecs",
+      "video": "https://www.youtube.com/watch?v=p2t9daxLpB8"
+     },
+     {
+      "name": "REVERSE-GRIP LAT PULLDOWN",
+      "sets": 3,
+      "reps": "8",
+      "rpe": 8,
+      "rest": "2-3min",
+      "cue": "Pull your elbows down against your sides, use shoulder width grip",
+      "video": "https://youtu.be/O94yEoGXtBY?t=314"
+     },
+     {
+      "name": "ASSISTED DIP",
+      "sets": 3,
+      "reps": "10",
+      "rpe": 7,
+      "rest": "2-3min",
+      "cue": "Tuck elbows at a 45° angle, lean your torso forward 15°",
+      "video": "https://youtu.be/yN6Q1UI_xkE?t=374"
+     },
+     {
+      "name": "BARBELL BENT OVER ROW",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 7,
+      "rest": "2-3min",
+      "cue": "Lean your torso over at a 45° angle, keep your lower back neutral, double overhand grip",
+      "video": "https://youtu.be/djKXLt7kv7Q?t=273"
+     },
+     {
+      "name": "DUMBBELL LATERAL RAISE",
+      "sets": 3,
+      "reps": "15",
+      "rpe": 8,
+      "rest": "1-2min",
+      "cue": "Raise the dumbbell 'out' not 'up', mind muscle connection with middle fibers",
+      "video": "https://youtu.be/v_ZkxWzYnMc?t=215"
+     },
+     {
+      "name": "SEATED FACE PULL",
+      "sets": 3,
+      "reps": "15",
+      "rpe": 8,
+      "rest": "1-2min",
+      "cue": "Pull your arms back and out",
+      "video": "https://www.youtube.com/watch?v=x0WLWRbNdWM"
+     },
+     {
+      "name": "HAMMER CURL",
+      "sets": 3,
+      "reps": "8",
+      "rpe": 9,
+      "rest": "1-2min",
+      "cue": "Neutral grip, prevent your upper arm from moving",
+      "video": "https://youtu.be/Kd3tbUnbueU"
+     }
+    ]
+   }
+  },
+  {
+   "weeks": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "label": "Bază de forță modificată (săpt. 5-8)",
+   "workouts": {
+    "Lower Body #1": [
+     {
+      "name": "DEADLIFT",
+      "sets": 3,
+      "reps": "5",
+      "rpe": 8,
+      "rest": "3-4min",
+      "cue": "Brace your lats, chest tall, hips high, pull the slack out of the bar prior to moving it off the ground",
+      "video": "https://youtu.be/VL5Ab0T07e4?t=175"
+     },
+     {
+      "name": "GOBLET SQUAT",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 8,
+      "rest": "2-3min",
+      "cue": "Hold a dumbbell directly underneath your chin, sit back and down, push your knees out laterally",
+      "video": "https://youtu.be/v-mQm_droHg?t=489"
+     },
+     {
+      "name": "DUMBBELL SINGLE-LEG HIP THRUST",
+      "sets": 3,
+      "reps": "10",
+      "rpe": 9,
+      "rest": "2-3min",
+      "cue": "Place the dumbbell on your working thigh, tuck your chin and rib cage, only move your hips",
+      "video": "https://youtu.be/d_5CVgrB49o"
+     },
+     {
+      "name": "LEG PRESS",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 8,
+      "rest": "1-2min",
+      "cue": "Medium width foot placement on the platform, don't allow your lower back to round",
+      "video": "https://youtu.be/didU4ZwAkPI?t=241"
+     },
+     {
+      "name": "LYING LEG CURL",
+      "sets": 3,
+      "reps": "15",
+      "rpe": 9,
+      "rest": "1-2min",
+      "cue": "Focus on squeezing your hamstrings to make the weight move",
+      "video": "https://www.youtube.com/watch?v=e_48W0vlU58"
+     },
+     {
+      "name": "STANDING CALF RAISE",
+      "sets": 3,
+      "reps": "8",
+      "rpe": 8,
+      "rest": "1-2min",
+      "cue": "Press all the way up to your toes, stretch your calves at the bottom, don't bounce",
+      "video": "https://youtu.be/-qsRtp_PbVM?t=162"
+     },
+     {
+      "name": "BICYCLE CRUNCH",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 8,
+      "rest": "1-2min",
+      "cue": "Focus on flexing and rotating your spine, bring your left elbow to right knee, right elbow to left knee",
+      "video": "https://youtu.be/2RrGnjxSsiA?t=371"
+     }
+    ],
+    "Upper Body #1": [
+     {
+      "name": "BARBELL BENCH PRESS",
+      "sets": 3,
+      "reps": "8",
+      "rpe": 8,
+      "rest": "3-4min",
+      "cue": "Tuck elbows at a 45° angle, squeeze your shoulder blades and stay firm on the bench",
+      "video": "https://youtu.be/vcBig73ojpE?t=134"
+     },
+     {
+      "name": "SINGLE-ARM PULLDOWN",
+      "sets": 3,
+      "reps": "8",
+      "rpe": 8,
+      "rest": "2-3min",
+      "cue": "Start with your non-dominant arm, match reps with dominant arm",
+      "video": "https://youtu.be/tQ2LSSP_0GQ?t=437"
+     },
+     {
+      "name": "DUMBBELL SEATED SHOULDER PRESS",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 7,
+      "rest": "2-3min",
+      "cue": "Bring the dumbbell all the way down to your shoulders, keep your torso upright",
+      "video": "https://youtu.be/ae9IxwoEpQ8?t=508"
+     },
+     {
+      "name": "DUMBBELL ROW",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 8,
+      "rest": "2-3min",
+      "cue": "Brace onto a bench for support, pull your elbow against your sides",
+      "video": "https://youtu.be/djKXLt7kv7Q?t=116"
+     },
+     {
+      "name": "ASSISTED DIP",
+      "sets": 3,
+      "reps": "6",
+      "rpe": 8,
+      "rest": "1-2min",
+      "cue": "Tuck elbows at a 45° angle, lean your torso forward 15°",
+      "video": "https://youtu.be/yN6Q1UI_xkE?t=374"
+     },
+     {
+      "name": "SEATED FACE PULL",
+      "sets": 3,
+      "reps": "15",
+      "rpe": 9,
+      "rest": "1-2min",
+      "cue": "Pull your arms back and out",
+      "video": "https://www.youtube.com/watch?v=x0WLWRbNdWM"
+     },
+     {
+      "name": "EZ BAR CURL",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 9,
+      "rest": "1-2min",
+      "cue": "Press your pinky into the bar harder than your pointer finger",
+      "video": "https://youtu.be/i1YgFZB6alI?t=138"
+     }
+    ],
+    "Lower Body #2": [
+     {
+      "name": "BACK SQUAT",
+      "sets": 3,
+      "reps": "8",
+      "rpe": 8,
+      "rest": "3-4min",
+      "cue": "Sit back and down, 15° toe flare, drive your knees out laterally",
+      "video": "https://youtu.be/bEv6CCg2BC8?t=147"
+     },
+     {
+      "name": "BARBELL HIP THRUST",
+      "sets": 3,
+      "reps": "8",
+      "rpe": 8,
+      "rest": "2-3min",
+      "cue": "Tuck your chin and rib cage down, only move your hips. Use a pad",
+      "video": "https://youtu.be/xDmFkJxPzeM?t=97"
+     },
+     {
+      "name": "ROMANIAN DEADLIFT",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 8,
+      "rest": "2-3min",
+      "cue": "Maintain a neutral lower back, set your hips back, don't allow your spine to round",
+      "video": "https://youtu.be/_oyxCn2iSjU?t=95"
+     },
+     {
+      "name": "SEATED LEG CURL",
+      "sets": 3,
+      "reps": "8",
+      "rpe": 9,
+      "rest": "1-2min",
+      "cue": "Focus on squeezing your hamstrings to make the weight move",
+      "video": "https://youtu.be/2CMmuH4qJh0"
+     },
+     {
+      "name": "STANDING CALF RAISE",
+      "sets": 3,
+      "reps": "6",
+      "rpe": 9,
+      "rest": "1-2min",
+      "cue": "Press all the way up to your toes, stretch your calves at the bottom, don't bounce",
+      "video": "https://youtu.be/-qsRtp_PbVM?t=162"
+     },
+     {
+      "name": "HANGING LEG RAISE",
+      "sets": 3,
+      "reps": "6",
+      "rpe": 8,
+      "rest": "1-2min",
+      "cue": "Focus on flexing your lower back, perform off of captain's chair",
+      "video": "https://youtu.be/2RrGnjxSsiA?t=247"
+     },
+     {
+      "name": "MACHINE SEATED HIP ABDUCTION",
+      "sets": 3,
+      "reps": "20",
+      "rpe": 9,
+      "rest": "1-2min",
+      "cue": "Keep your butt in the seat, focus on squeezing your glutes to make the weight move",
+      "video": "https://youtu.be/zfUWbpdjczg"
+     }
+    ],
+    "Upper Body #2": [
+     {
+      "name": "OVERHEAD PRESS",
+      "sets": 3,
+      "reps": "6",
+      "rpe": 8,
+      "rest": "3-4min",
+      "cue": "Squeeze your glutes to keep your torso upright, clear your head out of the way, press up and slightly back",
+      "video": "https://youtu.be/_RlRDWO2jfg?t=121"
+     },
+     {
+      "name": "NEUTRAL-GRIP PULLDOWN",
+      "sets": 3,
+      "reps": "6",
+      "rpe": 8,
+      "rest": "3-4min",
+      "cue": "Palms facing each other. Pull your elbows against your sides",
+      "video": "https://youtu.be/O94yEoGXtBY?t=298"
+     },
+     {
+      "name": "DUMBBELL INCLINE PRESS",
+      "sets": 3,
+      "reps": "8",
+      "rpe": 8,
+      "rest": "2-3min",
+      "cue": "Use ~45 degree incline. Keep your scapulae retracted and depressed",
+      "video": "https://www.youtube.com/watch?v=p2t9daxLpB8"
+     },
+     {
+      "name": "CABLE SEATED ROW",
+      "sets": 3,
+      "reps": "8",
+      "rpe": 9,
+      "rest": "2-3min",
+      "cue": "Use a close grip, drive elbows down and back",
+      "video": "https://youtu.be/FbWfA_s0XL8?t=273"
+     },
+     {
+      "name": "CABLE LATERAL RAISE",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 8,
+      "rest": "1-2min",
+      "cue": "Lean away from the machine, arms straight out to your side",
+      "video": "https://youtu.be/v_ZkxWzYnMc?t=92"
+     },
+     {
+      "name": "REVERSE PEC DECK",
+      "sets": 3,
+      "reps": "12",
+      "rpe": 8,
+      "rest": "1-2min",
+      "cue": "Sweep the weight out and back, mind muscle connection with rear delts",
+      "video": "https://youtu.be/qfc70k40318?t=259"
+     },
+     {
+      "name": "SINGLE-ARM CABLE CURL",
+      "sets": 3,
+      "reps": "15",
+      "rpe": 9,
+      "rest": "1-2min",
+      "cue": "Face away from the cable you are using, keep your arm behind your torso",
+      "video": "https://youtu.be/acC5hLyjEDI"
+     }
+    ]
+   }
+  }
+ ],
+ "workout_order": [
+  "Lower Body #1",
+  "Upper Body #1",
+  "Lower Body #2",
+  "Upper Body #2"
+ ],
+ "day_map": {
+  "Lower Body #1": "Ziua 1",
+  "Upper Body #1": "Ziua 2",
+  "Lower Body #2": "Ziua 3",
+  "Upper Body #2": "Ziua 4"
+ }
+};</script>
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const LS="nippard_ul_v2";
+let state={theme:"auto", log:{}, notes:{}, done:{}};
+try{const raw=localStorage.getItem(LS); if(raw) state=Object.assign(state,JSON.parse(raw));}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify(state));}catch(e){}}
+let week=(()=>{try{return +localStorage.getItem(LS+"_wk")||1}catch(e){return 1}})();
+let dayIdx=(()=>{try{return +localStorage.getItem(LS+"_day")||0}catch(e){return 0}})();
+function remember(){try{localStorage.setItem(LS+"_wk",week);localStorage.setItem(LS+"_day",dayIdx);}catch(e){}}
+
+function phaseOf(w){return DATA.phases.find(p=>p.weeks.includes(w));}
+function workoutName(i){return DATA.workout_order[i];}
+function prevWeekSamePhase(w){const p=phaseOf(w);const i=p.weeks.indexOf(w);return i>0?p.weeks[i-1]:null;}
+
+function applyTheme(){const r=document.documentElement; if(state.theme==="auto")r.removeAttribute("data-theme"); else r.setAttribute("data-theme",state.theme);}
+applyTheme();
+let tT; function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(tT);tT=setTimeout(()=>t.classList.remove("show"),1700);}
+
+function renderWeeks(){
+  const el=$("#weeks");el.innerHTML="";
+  for(let w=1;w<=8;w++){
+    const b=document.createElement("button");
+    b.className="wk"+(w===week?" active":"");
+    b.innerHTML=`<span class="n num">${w}</span><small>săpt</small>`;
+    b.onclick=()=>{week=w;remember();renderAll();};
+    el.appendChild(b);
+  }
+  $("#phaseLbl").textContent=phaseOf(week).label;
+}
+function sessionComplete(w,di){const ex=phaseOf(w).workouts[workoutName(di)];return ex.every((_,ei)=>state.done[`${w}_${di}_${ei}`]);}
+function renderDays(){
+  const el=$("#days");el.innerHTML="";
+  DATA.workout_order.forEach((wn,i)=>{
+    const d=document.createElement("button");
+    d.className="day"+(i===dayIdx?" active":"");
+    d.style.setProperty("--sel", wn.startsWith("Lower")?"var(--lower)":"var(--upper)");
+    d.style.setProperty("--sel-soft", wn.startsWith("Lower")?"var(--accent-soft)":"color-mix(in srgb,var(--upper) 15%, transparent)");
+    const done=sessionComplete(week,i);
+    d.innerHTML=`<div class="d">${DATA.day_map[wn]}</div><div class="t">${wn.replace("Lower Body","Picioare").replace("Upper Body","Sus")}${done?'<span class="dot"></span>':''}</div>`;
+    d.onclick=()=>{dayIdx=i;remember();renderAll();};
+    el.appendChild(d);
+  });
+}
+function setSelColors(){
+  const isLower=workoutName(dayIdx).startsWith("Lower");
+  document.documentElement.style.setProperty("--sel", isLower?"var(--lower)":"var(--upper)");
+  document.documentElement.style.setProperty("--sel-soft", isLower?"var(--accent-soft)":"color-mix(in srgb,var(--upper) 15%, transparent)");
+}
+function fmtSet(rec){
+  if(!rec||(rec.kg==null&&rec.reps==null))return null;
+  const kg=rec.kg!=null?rec.kg:"–", rp=rec.reps!=null?rec.reps:"–";
+  return `${kg}<u>kg</u> <span class="x">×</span> ${rp}`;
+}
+function renderSession(){
+  setSelColors();
+  const wn=workoutName(dayIdx);
+  const ex=phaseOf(week).workouts[wn];
+  const roLbl=wn.replace("Lower Body","PICIOARE").replace("Upper Body","PARTEA SUS");
+  $("#sessTitle").innerHTML=`${DATA.day_map[wn]} · <span class="kind">${roLbl.split(" #")[0]} #${wn.split("#")[1]}</span>`;
+  const list=$("#list");list.innerHTML="";
+  const pw=prevWeekSamePhase(week);
+  let doneCount=0;
+  ex.forEach((e,ei)=>{
+    const doneKey=`${week}_${dayIdx}_${ei}`;
+    const isDone=!!state.done[doneKey]; if(isDone)doneCount++;
+    const isDur=/sec|min/i.test(e.reps);
+    const card=document.createElement("div");
+    card.className="card"+(isDone?" done":"");
+    let setsHtml=`<div class="colhead2"><span>Set</span><span>Greutate (kg)</span><span>${isDur?'Timp (sec)':'Repetări'}</span></div>`;
+    for(let s=1;s<=e.sets;s++){
+      const key=`${week}_${dayIdx}_${ei}_${s}`;
+      const rec=state.log[key]||{};
+      const ref=refFor(week,dayIdx,ei,s);
+      const kgPH=ref&&ref.kg!=null?ref.kg:'–';
+      const rpPH=ref&&ref.reps!=null?ref.reps:(parseInt(e.reps)||'–');
+      const kgv=rec.kg!=null?rec.kg:'';
+      const rpv=rec.reps!=null?rec.reps:'';
+      setsHtml+=`<div class="setrow">
+        <span class="sn">Set ${s}</span>
+        <div class="fld ${kgv!==''?'filled':''}">
+          <input inputmode="decimal" data-k="${key}" data-f="kg" value="${kgv}" placeholder="${kgPH}" aria-label="kg set ${s}">
+          <button class="wmini" data-pick="${key}" data-f="kg" data-dur="0" data-target="${e.reps}" aria-label="Roată greutate" title="Roată greutate">⇅</button>
+        </div>
+        <div class="fld ${rpv!==''?'filled':''}">
+          <input inputmode="numeric" data-k="${key}" data-f="reps" value="${rpv}" placeholder="${rpPH}" aria-label="${isDur?'timp':'repetări'} set ${s}">
+          <button class="wmini" data-pick="${key}" data-f="reps" data-dur="${isDur?1:0}" data-target="${e.reps}" aria-label="Roată repetări" title="Roată repetări">⇅</button>
+        </div>
+      </div>`;
+    }
+    let lastHtml="";
+    if(pw){
+      const parts=[];
+      for(let s=1;s<=e.sets;s++){const r=state.log[`${pw}_${dayIdx}_${ei}_${s}`]; if(r&&(r.kg!=null||r.reps!=null))parts.push(`${r.kg??"–"}${r.kg!=null?"kg":""}×${r.reps??"–"}`);}
+      if(parts.length)lastHtml=`<span class="lastwk"><b>Săpt. ${pw}:</b> ${parts.join(" · ")}</span>`;
+    }
+    const note=state.notes[doneKey]||"";
+    card.innerHTML=`
+      <div class="exhead">
+        <div class="exidx num">${ei+1}</div>
+        <div class="exname">
+          <div class="nm">${e.name}</div>
+          <div class="meta">
+            <span class="tag prime"><b>${e.sets}</b>×${e.reps}</span>
+            <span class="tag resttrig" data-rest="${e.rest}">⏱ ${e.rest}</span>
+            <span class="tag">RPE <b>${e.rpe}</b></span>
+          </div>
+        </div>
+        <a class="video" href="${e.video}" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Video</a>
+      </div>
+      <div class="cue">${e.cue}</div>
+      <div class="sets">${setsHtml}</div>
+      <div class="exfoot">
+        ${lastHtml||'<span class="lastwk"></span>'}
+        <div class="footbtns">
+          <button class="histbtn" data-hist="${e.name.replace(/"/g,'&quot;')}">📈 Istoric</button>
+          <button class="donebtn ${isDone?'on':''}" data-done="${doneKey}">✓ ${isDone?'Terminat':'Gata'}</button>
+        </div>
+      </div>
+      <div class="exnote"><input data-note="${doneKey}" value="${note.replace(/"/g,'&quot;')}" placeholder="Notiță (aparat #, reglaj, senzație…)"></div>`;
+    list.appendChild(card);
+  });
+  $("#prog").textContent=`${doneCount}/${ex.length} terminate`;
+  bindSession();
+}
+function refFor(w,di,ei,s){
+  for(let p=s-1;p>=1;p--){const r=state.log[`${w}_${di}_${ei}_${p}`]; if(r&&(r.kg!=null||r.reps!=null))return r;}
+  const pw=prevWeekSamePhase(w);
+  if(pw){const r=state.log[`${pw}_${di}_${ei}_${s}`]; if(r&&(r.kg!=null||r.reps!=null))return r;}
+  return null;
+}
+function propagateRef(inp){
+  const s=+inp.dataset.k.split("_")[3], f=inp.dataset.f, val=inp.value.trim();
+  if(val==="")return;
+  const card=inp.closest(".card");
+  $$(".setrow input[data-f='"+f+"']",card).forEach(o=>{
+    if(o===inp)return;
+    if(+o.dataset.k.split("_")[3] > s && o.value.trim()==="") o.placeholder=val;
+  });
+}
+function bindSession(){
+  $$("#list input[data-k]").forEach(inp=>{
+    inp.oninput=()=>{
+      const k=inp.dataset.k, f=inp.dataset.f, v=inp.value.trim();
+      state.log[k]=state.log[k]||{};
+      state.log[k][f]= v===""?null:(f==="kg"?parseFloat(v.replace(",",".")):v.replace(/[^0-9]/g,""));
+      inp.parentElement.classList.toggle("filled", v!=="");
+      save(); propagateRef(inp);
+    };
+  });
+  $$("#list .wmini").forEach(b=>b.onclick=()=>openPicker(b.dataset.pick,b.dataset.f,+b.dataset.dur,b.dataset.target));
+  $$("#list [data-done]").forEach(b=>b.onclick=()=>{const k=b.dataset.done;state.done[k]=!state.done[k];save();renderSession();renderDays();if(state.done[k])toast("Exercițiu terminat ✓");});
+  $$("#list input[data-note]").forEach(inp=>inp.oninput=()=>{state.notes[inp.dataset.note]=inp.value;save();});
+  $$("#list .resttrig").forEach(t=>t.onclick=()=>startRest(t.dataset.rest));
+  $$("#list .histbtn").forEach(b=>b.onclick=()=>openHistory(b.dataset.hist));
+}
+
+/* ---------- WHEEL PICKER ---------- */
+const KG_STEP=2.5, KG_MAX=300;      // matches 2.5kg gym increments
+const kgVals=[]; for(let v=0;v<=KG_MAX;v+=KG_STEP)kgVals.push(v);
+const repVals=[]; for(let v=0;v<=40;v++)repVals.push(v);
+const durVals=[]; for(let v=0;v<=180;v+=5)durVals.push(v);
+const ITEM=44;
+let pickKey=null, pickField="kg", pickArr=kgVals;
+
+function buildWheel(el,vals,fmt){
+  el.innerHTML=`<div class="spacer"></div>`+vals.map((v,i)=>`<div class="item" data-i="${i}">${fmt(v)}</div>`).join("")+`<div class="spacer"></div>`;
+}
+function nearestIdx(vals,target){
+  let bi=0,bd=1e9; vals.forEach((v,i)=>{const d=Math.abs(v-target); if(d<bd){bd=d;bi=i;}}); return bi;
+}
+function scrollToIdx(el,i){el.scrollTop=i*ITEM; markSel(el,i);}
+function markSel(el,i){$$(".item",el).forEach(it=>it.classList.toggle("sel",+it.dataset.i===i));}
+function currentIdx(el){return Math.max(0,Math.round(el.scrollTop/ITEM));}
+function attachSnap(el){let t;el.onscroll=()=>{const i=currentIdx(el);markSel(el,i);};}
+
+function openPicker(key,field,isDur,target){
+  pickKey=key; pickField=field;
+  const rec=state.log[key]||{};
+  const p=key.split("_"); const s=p[3];
+  const wn=workoutName(dayIdx); const exObj=phaseOf(week).workouts[wn][+p[2]];
+  const isKg = field==="kg";
+  $("#pkTtl").textContent="Set "+s+" · "+(isKg?"Greutate":(isDur?"Timp":"Repetări"));
+  $("#pkEx").textContent=exObj.name;
+  $("#wLbl").textContent = isKg?"Greutate":(isDur?"Timp":"Repetări");
+  $("#wUnit").textContent = isKg?"kg":(isDur?"secunde":"repetări");
+  pickArr = isKg?kgVals:(isDur?durVals:repVals);
+  buildWheel($("#wOne"),pickArr,v=>v);
+  // reference: existing -> previous filled set this week -> last week -> target/sensible
+  const pw=prevWeekSamePhase(week);
+  const prev = pw?state.log[`${pw}_${p[1]}_${p[2]}_${s}`]:null;
+  let refPrev=null; for(let q=(+s)-1;q>=1;q--){const r=state.log[`${p[0]}_${p[1]}_${p[2]}_${q}`]; if(r&&(r.kg!=null||r.reps!=null)){refPrev=r;break;}}
+  let cur;
+  if(isKg){
+    cur = rec.kg!=null?rec.kg : (refPrev&&refPrev.kg!=null?refPrev.kg : (prev&&prev.kg!=null?prev.kg : 20));
+  }else{
+    const g=x=>+String(x).replace(/\D/g,"");
+    cur = rec.reps!=null?g(rec.reps) : (refPrev&&refPrev.reps!=null?g(refPrev.reps) : (prev&&prev.reps!=null?g(prev.reps) : (parseInt(target)||(isDur?20:8))));
+  }
+  const idx=nearestIdx(pickArr,cur);
+  // copy-previous-week shortcut
+  const cp=$("#pkCopy");
+  const pv = prev? (isKg?prev.kg:prev.reps) : null;
+  if(pv!=null){cp.hidden=false; cp.textContent=`Săpt. ${pw}: ${isKg?pv+" kg":pv+" rep"}`; cp.onclick=()=>{scrollToIdx($("#wOne"),nearestIdx(pickArr, isKg?pv:+String(pv).replace(/\D/g,"")));};}
+  else cp.hidden=true;
+  $("#picker").classList.add("open");
+  attachSnap($("#wOne"));
+  requestAnimationFrame(()=>scrollToIdx($("#wOne"),idx));
+}
+function closePicker(){$("#picker").classList.remove("open");}
+$("#pkCancel").onclick=closePicker;
+$("#picker").onclick=e=>{if(e.target===$("#picker"))closePicker();};
+$("#pkOk").onclick=()=>{
+  const val=pickArr[currentIdx($("#wOne"))];
+  state.log[pickKey]=state.log[pickKey]||{};
+  state.log[pickKey][pickField]= pickField==="kg"? val : String(val);
+  save(); closePicker(); renderSession(); renderDays();
+};
+
+/* ---------- HISTORY ---------- */
+function openHistory(name){
+  $("#hxTtl").textContent=name;
+  const body=$("#hxBody"); body.innerHTML="";
+  let maxKg=0; const rows=[];
+  for(let w=1;w<=8;w++){
+    const ph=phaseOf(w);
+    DATA.workout_order.forEach((wn,di)=>{
+      ph.workouts[wn].forEach((e,ei)=>{
+        if(e.name!==name)return;
+        const sets=[];
+        for(let s=1;s<=e.sets;s++){const r=state.log[`${w}_${di}_${ei}_${s}`]; if(r&&(r.kg!=null||r.reps!=null))sets.push(r);}
+        if(sets.length){
+          const best=sets.reduce((a,b)=>((+b.kg||0)>(+a.kg||0)?b:a),sets[0]);
+          maxKg=Math.max(maxKg,+best.kg||0);
+          rows.push({w,wn,sets,best});
+        }
+      });
+    });
+  }
+  if(!rows.length){
+    body.innerHTML=`<div class="hempty">Încă nu ai date salvate pentru acest exercițiu.<br>Completează seturile și revino aici.</div>`;
+    $("#hist").classList.add("open"); return;
+  }
+  let html=`<div class="hx">`;
+  rows.forEach(r=>{
+    const col=r.wn.startsWith("Lower")?"var(--lower)":"var(--upper)";
+    const pct=maxKg>0?Math.max(6,Math.round((+r.best.kg||0)/maxKg*100)):6;
+    const setsTxt=r.sets.map(x=>`${x.kg??"–"}×${x.reps??"–"}`).join(" · ");
+    html+=`<div class="hrow" style="--sel:${col}">
+        <div class="hwk">Săpt. ${r.w}<small>${DATA.day_map[r.wn]}</small></div>
+        <div class="hbarwrap"><div class="hbar" style="width:${pct}%"></div></div>
+        <div class="hval">${r.best.kg!=null?r.best.kg:"–"}<small>kg</small></div>
+      </div>
+      <div style="font-size:11px;color:var(--faint);padding:0 0 6px 66px">${setsTxt}</div>`;
+  });
+  html+=`</div>`;
+  body.innerHTML=html;
+  $("#hist").classList.add("open");
+}
+$("#hxClose").onclick=()=>$("#hist").classList.remove("open");
+$("#hist").onclick=e=>{if(e.target===$("#hist"))$("#hist").classList.remove("open");};
+
+/* ---------- REST TIMER ---------- */
+let restIv=null, restLeft=0;
+function fmt(s){const m=Math.floor(s/60);return m+":"+String(s%60).padStart(2,"0");}
+function startRest(restStr){
+  let secs=90;
+  const mm=restStr.match(/(\d+)\s*-\s*(\d+)\s*min/i)||restStr.match(/(\d+)\s*min/i);
+  const ss=restStr.match(/(\d+)\s*sec/i);
+  if(mm)secs=(+(mm[2]||mm[1]))*60; else if(ss)secs=+ss[1];
+  restLeft=secs; showRest(); clearInterval(restIv);
+  restIv=setInterval(()=>{restLeft--;showRest();if(restLeft<=0){clearInterval(restIv);restIv=null;try{navigator.vibrate&&navigator.vibrate([200,80,200]);}catch(e){}toast("Pauză gata — hai la următorul set!");setTimeout(()=>$("#restBar").classList.remove("show"),1500);}},1000);
+}
+function showRest(){$("#restT").textContent=fmt(Math.max(0,restLeft));$("#restBar").classList.add("show");}
+$("#restAdd").onclick=()=>{restLeft+=30;showRest();};
+$("#restStop").onclick=()=>{clearInterval(restIv);restIv=null;$("#restBar").classList.remove("show");};
+
+/* ---------- MENU ---------- */
+const sheet=$("#sheet");
+$("#menuBtn").onclick=()=>sheet.classList.add("open");
+$("#closeBtn").onclick=()=>sheet.classList.remove("open");
+sheet.onclick=e=>{if(e.target===sheet)sheet.classList.remove("open");};
+$("#themeBtn").onclick=()=>{state.theme=state.theme==="auto"?"light":state.theme==="light"?"dark":"auto";applyTheme();save();toast("Temă: "+({auto:"automat",light:"luminos",dark:"întunecat"})[state.theme]);};
+$("#copyBtn").onclick=async()=>{const data=JSON.stringify({log:state.log,notes:state.notes,done:state.done});try{await navigator.clipboard.writeText(data);toast("Backup copiat ✓");}catch(e){const d=$("#dump");d.hidden=false;d.value=data;d.select();toast("Selectează și copiază textul");}};
+$("#importBtn").onclick=()=>{const d=$("#dump");if(d.hidden){d.hidden=false;d.value="";d.readOnly=false;d.placeholder="Lipește aici backup-ul și apasă din nou pe buton";toast("Lipește backup-ul, apoi apasă iar");return;}try{const o=JSON.parse(d.value.trim());state.log=o.log||{};state.notes=o.notes||{};state.done=o.done||{};save();d.hidden=true;d.readOnly=true;renderAll();toast("Date restaurate ✓");}catch(e){toast("Backup invalid");}};
+$("#resetBtn").onclick=()=>{if(!confirm(`Ștergi datele pentru Săptămâna ${week}, ${DATA.day_map[workoutName(dayIdx)]}?`))return;const pre=`${week}_${dayIdx}_`;["log","notes","done"].forEach(o=>Object.keys(state[o]).forEach(k=>{if(k.startsWith(pre))delete state[o][k];}));save();renderAll();sheet.classList.remove("open");toast("Șters ✓");};
+
+function renderAll(){renderWeeks();renderDays();renderSession();}
+renderAll();
+</script>
