@@ -1,5 +1,5 @@
 /* Service worker — offline caching for Fundamentals U/L */
-const CACHE = "ful-v84";
+const CACHE = "ful-v85";
 const CORE = ["./", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
