@@ -984,12 +984,15 @@ function doAdjust(btn,step){
   state.log[key]=state.log[key]||{}; state.log[key][f]= f==="kg"?nv:String(nv);
   inp.value=nv; stepper.classList.add("filled"); touch(key); propagateRef(inp);
 }
-let hT=null,hIv=null;
-function startHold(b){doAdjust(b,1); let t=0; hT=setTimeout(()=>{hIv=setInterval(()=>{t++;doAdjust(b,t>14?5:1);},80);},430);}
-function stopHold(){clearTimeout(hT);clearInterval(hIv);hT=hIv=null;}
+// o atingere scurta = un pas la ridicarea degetului; tinut apasat = repeta; derularea nu schimba nimic
+let hT=null,hIv=null,hB=null,hX=0,hY=0;
+function startHold(b,ev){stopHold(); hB=b; hX=ev.clientX; hY=ev.clientY; let t=0; hT=setTimeout(()=>{hT=null; doAdjust(b,1); hIv=setInterval(()=>{t++;doAdjust(b,t>14?5:1);},80);},430);}
+function stopHold(){clearTimeout(hT);clearInterval(hIv);hT=hIv=hB=null;}
+function endHold(b){const tap=hB===b&&hT; stopHold(); if(tap)doAdjust(b,1);}
+function moveHold(ev){if(hB&&hT&&Math.hypot(ev.clientX-hX,ev.clientY-hY)>8)stopHold();}
 function bindSession(){
   $$("#list input[data-k]").forEach(inp=>{inp.oninput=()=>{const k=inp.dataset.k,f=inp.dataset.f,v=inp.value.trim(); state.log[k]=state.log[k]||{}; state.log[k][f]= v===""?null:(f==="kg"?parseFloat(v.replace(",",".")):v.replace(/[^0-9]/g,"")); inp.closest(".stepper").classList.toggle("filled",v!==""); touch(k); propagateRef(inp);};});
-  $$("#list .mn,#list .pl").forEach(b=>{ b.addEventListener("pointerdown",ev=>{ev.preventDefault();startHold(b);}); ["pointerup","pointerleave","pointercancel"].forEach(evt=>b.addEventListener(evt,stopHold));});
+  $$("#list .mn,#list .pl").forEach(b=>{ b.addEventListener("pointerdown",ev=>{ev.preventDefault();startHold(b,ev);}); b.addEventListener("pointermove",moveHold); b.addEventListener("pointerup",()=>endHold(b)); ["pointerleave","pointercancel"].forEach(evt=>b.addEventListener(evt,stopHold));});
   $$("#list [data-done]").forEach(b=>b.onclick=()=>{const k=b.dataset.done;state.done[k]=!state.done[k];touch(k);renderSession();renderDays();if(state.done[k])toast("Exercițiu terminat ✓");});
   $$("#list input[data-note]").forEach(inp=>inp.oninput=()=>{state.notes[inp.dataset.note]=inp.value;touch(inp.dataset.note);});
   $$("#list .resttrig").forEach(t=>t.onclick=()=>startRest(t.dataset.rest));
