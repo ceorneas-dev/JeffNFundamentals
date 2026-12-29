@@ -164,6 +164,7 @@ textarea.dump{width:100%; height:110px; border:1px solid var(--line); border-rad
 .restbar button{background:transparent; border:1px solid color-mix(in srgb,var(--bg) 40%,transparent); color:var(--bg); border-radius:8px; padding:6px 10px; font-weight:600; font-size:12px; cursor:pointer;}
 .resttrig{cursor:pointer; user-select:none;}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+[data-lock] .stepper{opacity:.6}
 </style>
 </head>
 <body>
@@ -783,8 +784,12 @@ state.dates=state.dates||{}; state.arh=state.arh||[];
 function save(){try{localStorage.setItem(LS,JSON.stringify(state));}catch(e){}}
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
 function sesKey(k){const i=k.lastIndexOf(":")+1, a=k.slice(i).split("_"); return k.slice(0,i)+a[0]+"_"+a[1];}
-// noteaza zilele in care s-a scris in fiecare sesiune, apoi programeaza sincronizarea
-function touch(k){const s=sesKey(k), o=state.dates[s]=state.dates[s]||{zile:[]}; const t=today(); if(!o.zile.includes(t))o.zile.push(t); o.act=new Date().toISOString(); save(); syncSoon();}
+// conteaza doar exercitiile cu Gata: ziua se noteaza la Gata (sau cand completezi ceva deja Gata)
+function touch(k){const i=k.lastIndexOf(":")+1, a=k.slice(i).split("_"), ei=a[2], b=k.slice(0,i)+a.slice(0,3).join("_"), s=sesKey(k), o=state.dates[s]=state.dates[s]||{zile:[]}, t=today();
+  o.ex=o.ex||{}; const z=o.ex[ei]=o.ex[ei]||[]; if(state.done[b]){if(!z.includes(t))z.push(t);} else o.ex[ei]=z.filter(x=>x!==t);
+  o.zile=[...new Set(Object.keys(o.ex).filter(e=>state.done[`${s}_${e}`]).flatMap(e=>o.ex[e]))].sort(); o.act=new Date().toISOString(); save(); syncSoon();}
+// pentru jurnal: fara Gata, valorile nu pleaca
+function conf(s){ if(!s.exercitii.some(e=>e.gata))return null; return {...s,exercitii:s.exercitii.map(e=>e.gata?e:{...e,seturi:[],neconfirmat:e.seturi.length>0})}; }
 
 const PROGRAMS={
   fund:{id:"fund", pfx:"", type:"fund", label:"Fundamentals", D:DATA_FUND},
@@ -881,10 +886,10 @@ function metaChips(p,e){
 // program propriu: exercițiile se mută între săptămâni, deci "data trecută" se caută după nume
 function prevSame(p,w,di,ei){ const nm=(exercisesFor(p,w,di)[ei]||{}).name;
   const arh=q=>{ for(let a=state.arh.length-1;a>=0;a--){ const s=state.arh[a]; if(s.program!==p.id||s.saptamana!==q||s.zi!==di)continue;
-    const e=s.exercitii.find(x=>x.nume===nm&&x.seturi.length); if(e) return {lbl:`Săpt. ${q}${q===w?", înainte":""}`,sets:Math.max(...e.seturi.map(x=>x.set)),get:n=>{const x=e.seturi.find(y=>y.set===n);return x?{kg:x.kg,reps:x.rep}:null;}}; } return null; };
+    const e=s.exercitii.find(x=>x.nume===nm&&x.gata&&x.seturi.length); if(e) return {lbl:`Săpt. ${q}${q===w?", înainte":""}`,sets:Math.max(...e.seturi.map(x=>x.set)),get:n=>{const x=e.seturi.find(y=>y.set===n);return x?{kg:x.kg,reps:x.rep}:null;}}; } return null; };
   for(let q=w;q>=1;q--){
     if(q<w){ const l=exercisesFor(p,q,di), i=l.findIndex(x=>x.name===nm);
-      if(i>=0){ const get=n=>state.log[`${p.pfx}${q}_${di}_${i}_${n}`]||null; for(let s=1;s<=l[i].sets;s++){const r=get(s); if(r&&(r.kg!=null||r.reps!=null))return {lbl:`Săpt. ${q}`,sets:l[i].sets,get};} } }
+      if(i>=0&&state.done[`${p.pfx}${q}_${di}_${i}`]){ const get=n=>state.log[`${p.pfx}${q}_${di}_${i}_${n}`]||null; for(let s=1;s<=l[i].sets;s++){const r=get(s); if(r&&(r.kg!=null||r.reps!=null))return {lbl:`Săpt. ${q}`,sets:l[i].sets,get};} } }
     const a=arh(q); if(a)return a; }
   return null; }
 function refFor(p,w,di,ei,s){
@@ -926,7 +931,7 @@ function renderSession(){
     }
     const cue = p.type==="mm"? e.notes : e.cue;
     const note=(state.notes[doneKey]||"").replace(/"/g,'&quot;');
-    const card=document.createElement("div"); card.className="card"+(isDone?" done":"");
+    const card=document.createElement("div"); card.className="card"+(isDone?" done":""); if(isDone&&!e.cols)card.dataset.lock="1";
     card.innerHTML=`
       <div class="exhead"><div class="exidx">${ei+1}</div>
         <div class="exname"><div class="nm">${e.name}</div><div class="meta">${metaChips(p,e)}</div></div>
@@ -973,7 +978,8 @@ function propagateRef(inp){
   const card=inp.closest(".card");
   $$(".setrow input[data-f='"+f+"']",card).forEach(o=>{ if(o===inp)return; if(+o.dataset.k.split("_").pop()>s && o.value.trim()==="") o.placeholder=val; });
 }
-function doAdjust(btn,step){
+const locked=el=>{const l=!!el.closest("[data-lock]"); if(l)toast("Blocat. Apasă „Terminat” ca să modifici"); return l;};
+function doAdjust(btn,step){ if(locked(btn)){clearInterval(hIv);return;}
   const key=btn.dataset.adj, f=btn.dataset.f, d=+btn.dataset.d;
   const stepper=btn.closest(".stepper"), inp=stepper.querySelector("input.val");
   const g=x=> f==="kg"?parseFloat(String(x).replace(",",".")):parseInt(String(x).replace(/[^0-9]/g,""));
@@ -991,9 +997,10 @@ function stopHold(){clearTimeout(hT);clearInterval(hIv);hT=hIv=hB=null;}
 function endHold(b){const tap=hB===b&&hT; stopHold(); if(tap)doAdjust(b,1);}
 function moveHold(ev){if(hB&&hT&&Math.hypot(ev.clientX-hX,ev.clientY-hY)>8)stopHold();}
 function bindSession(){
+  $$("#list [data-lock] input[data-k]").forEach(inp=>{inp.readOnly=true; inp.onclick=()=>locked(inp);});
   $$("#list input[data-k]").forEach(inp=>{inp.oninput=()=>{const k=inp.dataset.k,f=inp.dataset.f,v=inp.value.trim(); state.log[k]=state.log[k]||{}; state.log[k][f]= v===""?null:(f==="kg"?parseFloat(v.replace(",",".")):v.replace(/[^0-9]/g,"")); inp.closest(".stepper").classList.toggle("filled",v!==""); touch(k); propagateRef(inp);};});
   $$("#list .mn,#list .pl").forEach(b=>{ b.addEventListener("pointerdown",ev=>{ev.preventDefault();startHold(b,ev);}); b.addEventListener("pointermove",moveHold); b.addEventListener("pointerup",()=>endHold(b)); ["pointerleave","pointercancel"].forEach(evt=>b.addEventListener(evt,stopHold));});
-  $$("#list [data-done]").forEach(b=>b.onclick=()=>{const k=b.dataset.done;state.done[k]=!state.done[k];touch(k);renderSession();renderDays();if(state.done[k])toast("Exercițiu terminat ✓");});
+  $$("#list [data-done]").forEach(b=>b.onclick=()=>{const k=b.dataset.done;state.done[k]=!state.done[k];touch(k);renderSession();renderDays();if(state.done[k])toast(Object.keys(state.log).some(x=>x.startsWith(k+"_")&&state.log[x]&&(state.log[x].kg!=null||state.log[x].reps))?"Exercițiu terminat ✓":"Terminat, dar fără valori notate");});
   $$("#list input[data-note]").forEach(inp=>inp.oninput=()=>{state.notes[inp.dataset.note]=inp.value;touch(inp.dataset.note);});
   $$("#list .resttrig").forEach(t=>t.onclick=()=>startRest(t.dataset.rest));
   $$("#list .histbtn").forEach(b=>b.onclick=()=>openHistory(b.dataset.hist));
@@ -1002,11 +1009,11 @@ function openHistory(name){
   const p=P(); $("#hxTtl").textContent=name; const body=$("#hxBody"); body.innerHTML="";
   let maxKg=0; const rows=[];
   weeksList(p).forEach(w=>{ p.D.workout_order.forEach((wo,di)=>{ exercisesFor(p,w,di).forEach((e,ei)=>{
-    if(e.name!==name)return; const sets=[];
+    if(e.name!==name||(p.own&&!state.done[`${p.pfx}${w}_${di}_${ei}`]))return; const sets=[];
     for(let s=1;s<=e.sets;s++){const r=state.log[`${p.pfx}${w}_${di}_${ei}_${s}`]; if(r&&(r.kg!=null||r.reps!=null))sets.push(r);}
     if(sets.length){const best=sets.reduce((a,b)=>((+b.kg||0)>(+a.kg||0)?b:a),sets[0]); maxKg=Math.max(maxKg,+best.kg||0); rows.push({w,wo,sets,best,u:e.cols?"":"kg"});}
   });});});
-  state.arh.filter(s=>s.program===p.id).forEach(s=>s.exercitii.filter(e=>e.nume===name&&e.seturi.length).forEach(e=>{ const sets=e.seturi.map(x=>({kg:x.kg,reps:x.rep})), best=sets.reduce((a,b)=>((+b.kg||0)>(+a.kg||0)?b:a),sets[0]); maxKg=Math.max(maxKg,+best.kg||0); rows.push({w:s.saptamana,wo:s.antrenament,sets,best,u:e.coloane?"":"kg",old:1}); }));
+  state.arh.filter(s=>s.program===p.id).forEach(s=>s.exercitii.filter(e=>e.nume===name&&e.gata&&e.seturi.length).forEach(e=>{ const sets=e.seturi.map(x=>({kg:x.kg,reps:x.rep})), best=sets.reduce((a,b)=>((+b.kg||0)>(+a.kg||0)?b:a),sets[0]); maxKg=Math.max(maxKg,+best.kg||0); rows.push({w:s.saptamana,wo:s.antrenament,sets,best,u:e.coloane?"":"kg",old:1}); }));
   rows.sort((a,b)=>a.w-b.w||(b.old||0)-(a.old||0));
   if(!rows.length){body.innerHTML=`<div class="hempty">Încă nu ai date salvate pentru acest exercițiu.<br>Completează seturile și revino aici.</div>`; $("#hist").classList.add("open"); return;}
   let html=`<div class="hx">`;
@@ -1043,7 +1050,7 @@ const syGet=k=>{try{return localStorage.getItem(k)||"";}catch(e){return "";}}, s
 function syShow(){ const el=$("#syncSt"), st=syGet(SYS); el.textContent=!syGet(SY)?"":st.startsWith("ok ")?"☁ sincronizat "+st.slice(3):"⚠ nesincronizat"; }
 function syncSoon(){ if(!syGet(SY))return; sySet(SYS,"dirty"); syShow(); clearTimeout(syT); syT=setTimeout(syncNow,4000); }
 async function syncNow(){ const url=syGet(SY); if(!url)return false; if(syBusy){syAgain=true;return false;} syBusy=true; let ok=false;
-  try{ const body=JSON.stringify({v:1,trimis:new Date().toISOString(),curent:{program:"jump",saptamana:state.ui.wk.jump||1},sesiuni:allSes(),arhiva:state.arh,brut:{log:state.log,notes:state.notes,done:state.done,dates:state.dates}});
+  try{ const body=JSON.stringify({v:1,trimis:new Date().toISOString(),curent:{program:"jump",saptamana:state.ui.wk.jump||1},regula:"seturi contine doar exercitiile cu Gata; neconfirmat=true inseamna ca are valori, dar fara Gata, deci nu se iau in calcul",sesiuni:allSes().map(conf).filter(Boolean),arhiva:state.arh.map(conf).filter(Boolean),brut:{log:state.log,notes:state.notes,done:state.done,dates:state.dates}});
     const r=await fetch(url,{method:"POST",body}); ok=(await r.json()).ok===true; }catch(e){}
   if(ok&&!syAgain){const d=new Date(); sySet(SYS,`ok ${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`);}
   syBusy=false; syShow(); if(syAgain){syAgain=false; syncSoon();} return ok; }
@@ -1055,7 +1062,7 @@ window.addEventListener("online",()=>{if(syGet(SYS)==="dirty")syncNow();});
 document.addEventListener("visibilitychange",()=>{if(syGet(SYS)==="dirty"){clearTimeout(syT);syncNow();}});
 $("#repBtn").onclick=()=>{ const p=P(), w=week(); if(!p.own)return; const pre=`${p.pfx}${w}_`; const l=allSes().filter(s=>s.program===p.id&&s.saptamana===w);
   if(!l.length){toast("Săptămâna e goală, nu ai ce repeta");return;}
-  if(!confirm(`Repeți Săpt. ${w}? Ce ai notat trece în istoric și apare ca reper, iar săptămâna se golește.`))return;
+  if(!confirm(`Repeți Săpt. ${w}? Exercițiile cu „Gata” trec în istoric și apar ca reper, iar săptămâna se golește.`))return;
   l.forEach(s=>state.arh.push({...s,arhivat:new Date().toISOString()})); ["log","notes","done","dates"].forEach(o=>Object.keys(state[o]).forEach(k=>{if(k.startsWith(pre))delete state[o][k];}));
   save(); syncSoon(); renderAll(); sheet.classList.remove("open"); toast("Săptămâna e gata de reluat ✓"); };
 $("#closeBtn").onclick=()=>sheet.classList.remove("open");
