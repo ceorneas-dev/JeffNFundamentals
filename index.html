@@ -170,7 +170,7 @@ textarea.dump{width:100%; height:110px; border:1px solid var(--line); border-rad
 <div class="wrap">
   <header class="top">
     <div class="brandrow">
-      <div class="brand">Gym Tracker<small>Nippard · ATG · Săritură</small></div>
+      <div class="brand">Gym Tracker<small>Nippard · ATG · Săritură</small><div id="syncSt" style="font-size:11px;color:var(--muted);min-height:13px"></div></div>
       <button class="iconbtn" id="menuBtn" aria-label="Meniu">⋯</button>
     </div>
     <div class="seg" id="seg"></div>
@@ -200,6 +200,8 @@ textarea.dump{width:100%; height:110px; border:1px solid var(--line); border-rad
   <button class="btn ghost" id="copyBtn">Copiază backup (toate datele)</button>
   <textarea class="dump" id="dump" readonly hidden></textarea>
   <button class="btn ghost" id="importBtn">Lipește backup și restaurează</button>
+  <button class="btn ghost" id="syncBtn">☁ Sincronizare cu jurnalul</button>
+  <button class="btn ghost" id="repBtn" hidden>↻ Repetă săptămâna curentă</button>
   <button class="btn danger" id="resetBtn">Șterge datele antrenamentului curent</button>
   <button class="btn primary" id="closeBtn" style="margin-top:14px">Închide</button>
 </div></div>
@@ -777,7 +779,12 @@ let state={theme:"auto", log:{}, notes:{}, done:{}, ui:{prog:"fund", wk:{fund:1,
 try{const raw=localStorage.getItem(LS); if(raw){const o=JSON.parse(raw); state=Object.assign(state,o); state.ui=Object.assign({prog:"fund",wk:{fund:1,mm:1},day:{fund:0,mm:0}}, o.ui||{}); state.ui.wk=Object.assign({fund:1,mm:1},state.ui.wk||{}); state.ui.day=Object.assign({fund:0,mm:0},state.ui.day||{});}}catch(e){}
 // migrate old separate week/day (fund) if present
 try{const ow=+localStorage.getItem(LS+"_wk"); const od=+localStorage.getItem(LS+"_day"); if(ow&&!state._mig){state.ui.wk.fund=ow; state.ui.day.fund=od||0; state._mig=1;}}catch(e){}
+state.dates=state.dates||{}; state.arh=state.arh||[];
 function save(){try{localStorage.setItem(LS,JSON.stringify(state));}catch(e){}}
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
+function sesKey(k){const i=k.lastIndexOf(":")+1, a=k.slice(i).split("_"); return k.slice(0,i)+a[0]+"_"+a[1];}
+// noteaza zilele in care s-a scris in fiecare sesiune, apoi programeaza sincronizarea
+function touch(k){const s=sesKey(k), o=state.dates[s]=state.dates[s]||{zile:[]}; const t=today(); if(!o.zile.includes(t))o.zile.push(t); o.act=new Date().toISOString(); save(); syncSoon();}
 
 const PROGRAMS={
   fund:{id:"fund", pfx:"", type:"fund", label:"Fundamentals", D:DATA_FUND},
@@ -873,12 +880,16 @@ function metaChips(p,e){
 }
 // program propriu: exercițiile se mută între săptămâni, deci "data trecută" se caută după nume
 function prevSame(p,w,di,ei){ const nm=(exercisesFor(p,w,di)[ei]||{}).name;
-  for(let q=w-1;q>=1;q--){ const l=exercisesFor(p,q,di), i=l.findIndex(x=>x.name===nm); if(i<0)continue;
-    for(let s=1;s<=l[i].sets;s++){const r=state.log[`${p.pfx}${q}_${di}_${i}_${s}`]; if(r&&(r.kg!=null||r.reps!=null))return {w:q,ei:i,sets:l[i].sets};} }
+  const arh=q=>{ for(let a=state.arh.length-1;a>=0;a--){ const s=state.arh[a]; if(s.program!==p.id||s.saptamana!==q||s.zi!==di)continue;
+    const e=s.exercitii.find(x=>x.nume===nm&&x.seturi.length); if(e) return {lbl:`Săpt. ${q}${q===w?", înainte":""}`,sets:Math.max(...e.seturi.map(x=>x.set)),get:n=>{const x=e.seturi.find(y=>y.set===n);return x?{kg:x.kg,reps:x.rep}:null;}}; } return null; };
+  for(let q=w;q>=1;q--){
+    if(q<w){ const l=exercisesFor(p,q,di), i=l.findIndex(x=>x.name===nm);
+      if(i>=0){ const get=n=>state.log[`${p.pfx}${q}_${di}_${i}_${n}`]||null; for(let s=1;s<=l[i].sets;s++){const r=get(s); if(r&&(r.kg!=null||r.reps!=null))return {lbl:`Săpt. ${q}`,sets:l[i].sets,get};} } }
+    const a=arh(q); if(a)return a; }
   return null; }
 function refFor(p,w,di,ei,s){
   for(let q=s-1;q>=1;q--){const r=state.log[`${p.pfx}${w}_${di}_${ei}_${q}`]; if(r&&(r.kg!=null||r.reps!=null))return r;}
-  if(p.own){const b=prevSame(p,w,di,ei); return b?(state.log[`${p.pfx}${b.w}_${di}_${b.ei}_${Math.min(s,b.sets)}`]||null):null;}
+  if(p.own){const b=prevSame(p,w,di,ei); return b?b.get(Math.min(s,b.sets)):null;}
   const pw=prevWeek(p,w); if(pw){const r=state.log[`${p.pfx}${pw}_${di}_${ei}_${s}`]; if(r&&(r.kg!=null||r.reps!=null))return r;}
   return null;
 }
@@ -906,8 +917,8 @@ function renderSession(){
     }
     let lastHtml="";
     if(pw){const parts=[]; for(let s=1;s<=e.sets;s++){const r=state.log[`${p.pfx}${pw}_${day()}_${ei}_${s}`]; if(r&&(r.kg!=null||r.reps!=null))parts.push(`${r.kg??"–"}${r.kg!=null?"kg":""}×${r.reps??"–"}`);} if(parts.length)lastHtml=`<span class="lastwk"><b>Săpt. ${pw}:</b> ${parts.join(" · ")}</span>`;}
-    if(p.own){ const b=prevSame(p,week(),day(),ei), parts=[]; if(b){for(let s=1;s<=b.sets;s++){const r=state.log[`${p.pfx}${b.w}_${day()}_${b.ei}_${s}`]; if(r&&(r.kg!=null||r.reps!=null))parts.push(e.cols?`${r.kg??"–"} / ${r.reps??"–"}`:`${r.kg??"–"}${r.kg!=null?"kg":""}×${r.reps??"–"}`);}}
-      lastHtml=parts.length?`<span class="lastwk"><b>Săpt. ${b.w}:</b> ${parts.join(" · ")}</span>`:""; }
+    if(p.own){ const b=prevSame(p,week(),day(),ei), parts=[]; if(b){for(let s=1;s<=b.sets;s++){const r=b.get(s); if(r&&(r.kg!=null||r.reps!=null))parts.push(e.cols?`${r.kg??"–"} / ${r.reps??"–"}`:`${r.kg??"–"}${r.kg!=null?"kg":""}×${r.reps??"–"}`);}}
+      lastHtml=parts.length?`<span class="lastwk"><b>${b.lbl}:</b> ${parts.join(" · ")}</span>`:""; }
     let subsHtml=(e.eq?`<div class="subs"><span class="sblbl">Equipment:</span><span class="nolink">${e.eq}</span></div>`:"")+(e.alt&&e.alt!=="la fel"?`<div class="subs"><span class="sblbl">Fără sală:</span><span class="nolink">${e.alt}</span></div>`:"");
     if(p.type==="mm" && (e.sub1||e.sub2)){
       const lnk=(t,v)=> v? `<a href="${v}" target="_blank" rel="noopener">${t}</a>` : `<span class="nolink">${t}</span>`;
@@ -971,16 +982,16 @@ function doAdjust(btn,step){
   if(isNaN(base)) base=0;
   let nv=base+d*step; if(nv<0)nv=0; if(f==="kg")nv=Math.round(nv*2)/2;
   state.log[key]=state.log[key]||{}; state.log[key][f]= f==="kg"?nv:String(nv);
-  inp.value=nv; stepper.classList.add("filled"); save(); propagateRef(inp);
+  inp.value=nv; stepper.classList.add("filled"); touch(key); propagateRef(inp);
 }
 let hT=null,hIv=null;
 function startHold(b){doAdjust(b,1); let t=0; hT=setTimeout(()=>{hIv=setInterval(()=>{t++;doAdjust(b,t>14?5:1);},80);},430);}
 function stopHold(){clearTimeout(hT);clearInterval(hIv);hT=hIv=null;}
 function bindSession(){
-  $$("#list input[data-k]").forEach(inp=>{inp.oninput=()=>{const k=inp.dataset.k,f=inp.dataset.f,v=inp.value.trim(); state.log[k]=state.log[k]||{}; state.log[k][f]= v===""?null:(f==="kg"?parseFloat(v.replace(",",".")):v.replace(/[^0-9]/g,"")); inp.closest(".stepper").classList.toggle("filled",v!==""); save(); propagateRef(inp);};});
+  $$("#list input[data-k]").forEach(inp=>{inp.oninput=()=>{const k=inp.dataset.k,f=inp.dataset.f,v=inp.value.trim(); state.log[k]=state.log[k]||{}; state.log[k][f]= v===""?null:(f==="kg"?parseFloat(v.replace(",",".")):v.replace(/[^0-9]/g,"")); inp.closest(".stepper").classList.toggle("filled",v!==""); touch(k); propagateRef(inp);};});
   $$("#list .mn,#list .pl").forEach(b=>{ b.addEventListener("pointerdown",ev=>{ev.preventDefault();startHold(b);}); ["pointerup","pointerleave","pointercancel"].forEach(evt=>b.addEventListener(evt,stopHold));});
-  $$("#list [data-done]").forEach(b=>b.onclick=()=>{const k=b.dataset.done;state.done[k]=!state.done[k];save();renderSession();renderDays();if(state.done[k])toast("Exercițiu terminat ✓");});
-  $$("#list input[data-note]").forEach(inp=>inp.oninput=()=>{state.notes[inp.dataset.note]=inp.value;save();});
+  $$("#list [data-done]").forEach(b=>b.onclick=()=>{const k=b.dataset.done;state.done[k]=!state.done[k];touch(k);renderSession();renderDays();if(state.done[k])toast("Exercițiu terminat ✓");});
+  $$("#list input[data-note]").forEach(inp=>inp.oninput=()=>{state.notes[inp.dataset.note]=inp.value;touch(inp.dataset.note);});
   $$("#list .resttrig").forEach(t=>t.onclick=()=>startRest(t.dataset.rest));
   $$("#list .histbtn").forEach(b=>b.onclick=()=>openHistory(b.dataset.hist));
 }
@@ -992,10 +1003,12 @@ function openHistory(name){
     for(let s=1;s<=e.sets;s++){const r=state.log[`${p.pfx}${w}_${di}_${ei}_${s}`]; if(r&&(r.kg!=null||r.reps!=null))sets.push(r);}
     if(sets.length){const best=sets.reduce((a,b)=>((+b.kg||0)>(+a.kg||0)?b:a),sets[0]); maxKg=Math.max(maxKg,+best.kg||0); rows.push({w,wo,sets,best,u:e.cols?"":"kg"});}
   });});});
+  state.arh.filter(s=>s.program===p.id).forEach(s=>s.exercitii.filter(e=>e.nume===name&&e.seturi.length).forEach(e=>{ const sets=e.seturi.map(x=>({kg:x.kg,reps:x.rep})), best=sets.reduce((a,b)=>((+b.kg||0)>(+a.kg||0)?b:a),sets[0]); maxKg=Math.max(maxKg,+best.kg||0); rows.push({w:s.saptamana,wo:s.antrenament,sets,best,u:e.coloane?"":"kg",old:1}); }));
+  rows.sort((a,b)=>a.w-b.w||(b.old||0)-(a.old||0));
   if(!rows.length){body.innerHTML=`<div class="hempty">Încă nu ai date salvate pentru acest exercițiu.<br>Completează seturile și revino aici.</div>`; $("#hist").classList.add("open"); return;}
   let html=`<div class="hx">`;
   rows.forEach(r=>{const low=isLow(p,r.wo); const col=low?"var(--lower)":"var(--upper)"; const pct=maxKg>0?Math.max(6,Math.round((+r.best.kg||0)/maxKg*100)):6; const st=r.sets.map(x=>`${x.kg??"–"}×${x.reps??"–"}`).join(" · ");
-    html+=`<div class="hrow" style="--sel:${col}"><div class="hwk">Săpt. ${r.w}<small>${p.D.day_map[r.wo]}</small></div><div class="hbarwrap"><div class="hbar" style="width:${pct}%"></div></div><div class="hval">${r.best.kg!=null?r.best.kg:"–"}<small>${r.u}</small></div></div><div class="hsets">${st}</div>`;});
+    html+=`<div class="hrow" style="--sel:${col}"><div class="hwk">Săpt. ${r.w}${r.old?"*":""}<small>${p.D.day_map[r.wo]}</small></div><div class="hbarwrap"><div class="hbar" style="width:${pct}%"></div></div><div class="hval">${r.best.kg!=null?r.best.kg:"–"}<small>${r.u}</small></div></div><div class="hsets">${st}</div>`;});
   html+=`</div>`; body.innerHTML=html; $("#hist").classList.add("open");
 }
 $("#hxClose").onclick=()=>$("#hist").classList.remove("open");
@@ -1009,16 +1022,48 @@ $("#restAdd").onclick=()=>{restLeft+=30;showRest();};
 $("#restStop").onclick=()=>{clearInterval(restIv);restIv=null;$("#restBar").classList.remove("show");};
 
 const sheet=$("#sheet");
-$("#menuBtn").onclick=()=>sheet.classList.add("open");
+$("#menuBtn").onclick=()=>{ const p=P(); $("#repBtn").hidden=!p.own; $("#repBtn").textContent=`↻ Repetă săptămâna ${week()} (păstrează istoricul)`; sheet.classList.add("open"); };
+// --- sesiuni in forma citibila, pentru jurnal
+function sesObj(key){ const i=key.lastIndexOf(":")+1, pfx=key.slice(0,i), [w,di]=key.slice(i).split("_").map(Number);
+  const p=Object.values(PROGRAMS).find(x=>x.pfx===pfx); if(!p)return null; const wo=workoutName(p,di); if(!wo)return null;
+  const ex=[]; exercisesFor(p,w,di).forEach((e,ei)=>{ const b=`${key}_${ei}`, seturi=[];
+    for(let s=1;s<=e.sets;s++){const r=state.log[b+"_"+s]; if(r&&(r.kg!=null||(r.reps!=null&&r.reps!=="")))seturi.push({set:s,kg:r.kg??null,rep:r.reps!=null&&r.reps!==""?+r.reps:null});}
+    const o={nume:e.name,tinta:`${e.sets}×${e.reps}`,seturi,gata:!!state.done[b],nota:state.notes[b]||""}; if(e.rpe)o.rpe=e.rpe; if(e.opt)o.optional=true; if(e.cols)o.coloane=e.cols;
+    if(p.own||seturi.length||o.gata||o.nota)ex.push(o); });
+  const d=state.dates[key]||{zile:[]};
+  return {cheie:key,program:p.id,program_nume:p.label,saptamana:w,zi:di,ziua:p.D.day_map[wo]||"",antrenament:wo,zile:d.zile,actualizat:d.act||null,exercitii:ex}; }
+function allSes(){ const s=new Set(); Object.entries(state.log).forEach(([k,r])=>{if(r&&(r.kg!=null||(r.reps!=null&&r.reps!=="")))s.add(sesKey(k));}); Object.keys(state.done).forEach(k=>state.done[k]&&s.add(sesKey(k))); Object.keys(state.notes).forEach(k=>state.notes[k]&&s.add(sesKey(k)));
+  return [...s].map(sesObj).filter(Boolean); }
+// --- sincronizare: linkul scriptului sta doar pe telefon, niciodata in cod
+const SY="gym_sync_url", SYS="gym_sync_stare"; let syT=null, syBusy=false, syAgain=false;
+const syGet=k=>{try{return localStorage.getItem(k)||"";}catch(e){return "";}}, sySet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+function syShow(){ const el=$("#syncSt"), st=syGet(SYS); el.textContent=!syGet(SY)?"":st.startsWith("ok ")?"☁ sincronizat "+st.slice(3):"⚠ nesincronizat"; }
+function syncSoon(){ if(!syGet(SY))return; sySet(SYS,"dirty"); syShow(); clearTimeout(syT); syT=setTimeout(syncNow,4000); }
+async function syncNow(){ const url=syGet(SY); if(!url)return false; if(syBusy){syAgain=true;return false;} syBusy=true; let ok=false;
+  try{ const body=JSON.stringify({v:1,trimis:new Date().toISOString(),curent:{program:"jump",saptamana:state.ui.wk.jump||1},sesiuni:allSes(),arhiva:state.arh,brut:{log:state.log,notes:state.notes,done:state.done,dates:state.dates}});
+    const r=await fetch(url,{method:"POST",body}); ok=(await r.json()).ok===true; }catch(e){}
+  if(ok&&!syAgain){const d=new Date(); sySet(SYS,`ok ${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`);}
+  syBusy=false; syShow(); if(syAgain){syAgain=false; syncSoon();} return ok; }
+$("#syncBtn").onclick=async()=>{ const v=prompt("Lipește aici linkul Web app din Google Apps Script (se termină cu /exec):",syGet(SY)); if(v===null)return; const u=v.trim();
+  if(!u){sySet(SY,"");sySet(SYS,"");syShow();toast("Sincronizare oprită");return;}
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){alert("Linkul nu e bun. Trebuie să înceapă cu https://script.google.com/macros/s/ și să se termine cu /exec.");return;}
+  sySet(SY,u); sySet(SYS,"dirty"); toast("Trimit datele…"); const ok=await syncNow(); alert(ok?"Gata: aplicația e legată de jurnal. Sub titlu vezi „☁ sincronizat”.":"Nu a mers. Verifică la Deploy: Execute as = Me, Who has access = Anyone, apoi încearcă din nou."); };
+window.addEventListener("online",()=>{if(syGet(SYS)==="dirty")syncNow();});
+document.addEventListener("visibilitychange",()=>{if(syGet(SYS)==="dirty"){clearTimeout(syT);syncNow();}});
+$("#repBtn").onclick=()=>{ const p=P(), w=week(); if(!p.own)return; const pre=`${p.pfx}${w}_`; const l=allSes().filter(s=>s.program===p.id&&s.saptamana===w);
+  if(!l.length){toast("Săptămâna e goală, nu ai ce repeta");return;}
+  if(!confirm(`Repeți Săpt. ${w}? Ce ai notat trece în istoric și apare ca reper, iar săptămâna se golește.`))return;
+  l.forEach(s=>state.arh.push({...s,arhivat:new Date().toISOString()})); ["log","notes","done","dates"].forEach(o=>Object.keys(state[o]).forEach(k=>{if(k.startsWith(pre))delete state[o][k];}));
+  save(); syncSoon(); renderAll(); sheet.classList.remove("open"); toast("Săptămâna e gata de reluat ✓"); };
 $("#closeBtn").onclick=()=>sheet.classList.remove("open");
 sheet.onclick=e=>{if(e.target===sheet)sheet.classList.remove("open");};
 $("#themeBtn").onclick=()=>{state.theme=state.theme==="auto"?"light":state.theme==="light"?"dark":"auto";applyTheme();save();toast("Temă: "+({auto:"automat",light:"luminos",dark:"întunecat"})[state.theme]);};
-$("#copyBtn").onclick=async()=>{const data=JSON.stringify({log:state.log,notes:state.notes,done:state.done});try{await navigator.clipboard.writeText(data);toast("Backup copiat ✓");}catch(e){const d=$("#dump");d.hidden=false;d.value=data;d.select();toast("Selectează și copiază textul");}};
-$("#importBtn").onclick=()=>{const d=$("#dump");if(d.hidden){d.hidden=false;d.value="";d.readOnly=false;d.placeholder="Lipește aici backup-ul și apasă din nou";toast("Lipește backup-ul, apoi apasă iar");return;}try{const o=JSON.parse(d.value.trim());state.log=o.log||{};state.notes=o.notes||{};state.done=o.done||{};save();d.hidden=true;d.readOnly=true;renderAll();toast("Date restaurate ✓");}catch(e){toast("Backup invalid");}};
-$("#resetBtn").onclick=()=>{const p=P(); if(!confirm(`Ștergi datele pentru ${p.label}, Săpt. ${week()}, ${p.D.day_map[workoutName(p,day())]}?`))return; const pre=`${p.pfx}${week()}_${day()}_`; ["log","notes","done"].forEach(o=>Object.keys(state[o]).forEach(k=>{if(k.startsWith(pre))delete state[o][k];})); save(); renderAll(); sheet.classList.remove("open"); toast("Șters ✓");};
+$("#copyBtn").onclick=async()=>{const data=JSON.stringify({log:state.log,notes:state.notes,done:state.done,dates:state.dates,arh:state.arh});try{await navigator.clipboard.writeText(data);toast("Backup copiat ✓");}catch(e){const d=$("#dump");d.hidden=false;d.value=data;d.select();toast("Selectează și copiază textul");}};
+$("#importBtn").onclick=()=>{const d=$("#dump");if(d.hidden){d.hidden=false;d.value="";d.readOnly=false;d.placeholder="Lipește aici backup-ul și apasă din nou";toast("Lipește backup-ul, apoi apasă iar");return;}try{const o=JSON.parse(d.value.trim());state.log=o.log||{};state.notes=o.notes||{};state.done=o.done||{};state.dates=o.dates||{};state.arh=o.arh||[];save();syncSoon();d.hidden=true;d.readOnly=true;renderAll();toast("Date restaurate ✓");}catch(e){toast("Backup invalid");}};
+$("#resetBtn").onclick=()=>{const p=P(); if(!confirm(`Ștergi datele pentru ${p.label}, Săpt. ${week()}, ${p.D.day_map[workoutName(p,day())]}?`))return; const pre=`${p.pfx}${week()}_${day()}_`; ["log","notes","done"].forEach(o=>Object.keys(state[o]).forEach(k=>{if(k.startsWith(pre))delete state[o][k];})); delete state.dates[pre.slice(0,-1)]; save(); syncSoon(); renderAll(); sheet.classList.remove("open"); toast("Șters ✓");};
 
 function renderAll(){renderSeg();renderWeeks();renderDays();renderSession();}
-renderAll();
+renderAll(); syShow(); if(syGet(SYS)==="dirty")syncNow();
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 </script>
 </body>
